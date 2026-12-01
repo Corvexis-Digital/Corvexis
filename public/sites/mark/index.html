@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mARK — Market Access & Retail Knowledge | Bridging SA's Supply Chain Gap</title>
+  <meta name="description" content="mARK connects South African spaza shop owners and informal retailers with wholesale suppliers. Real-time inventory, community safety alerts, and business management tools." />
+  <meta property="og:title" content="mARK — Market Access & Retail Knowledge" />
+  <meta property="og:description" content="Bridging the supply chain gap in South Africa's informal retail sector." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/pages/landing.css" />
+  <style>
+    .auth-message {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      animation: authMsgFade 0.3s ease;
+    }
+    .auth-message.error {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+    .auth-message.success {
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+    .auth-message.warning {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+    @keyframes authMsgFade {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="landing-page" id="landing">
+
+    <!-- Navigation -->
+    <nav class="landing-nav">
+      <a href="./index.html" class="landing-nav-brand">
+        <div class="landing-nav-brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z"/>
+            <path d="m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"/>
+            <path d="M12 3v6"/>
+          </svg>
+        </div>
+        <span class="landing-nav-brand-name">mARK</span>
+      </a>
+      <ul class="landing-nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#community">Community</a></li>
+      </ul>
+      <div class="landing-nav-actions">
+        <button class="btn btn-ghost" id="btn-login">Log In</button>
+        <button class="btn btn-primary" id="btn-signup">Get Started</button>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <span class="dot"></span>
+          Connecting 500+ retailers in Tshwane
+        </div>
+        <h1 class="hero-title">
+          Your Shop,<br>
+          <span class="highlight">Your Supply Chain,</span><br>
+          Your Community
+        </h1>
+        <p class="hero-subtitle">
+          mARK connects spaza shop owners with trusted wholesale suppliers, providing real-time inventory tracking, community safety alerts, and business management tools — all from one platform.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" id="hero-cta">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+            Start Free Today
+          </button>
+          <button class="btn btn-secondary btn-lg" id="hero-demo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
+            </svg>
+            Watch a Walkthrough
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <section class="stats-bar" id="stats-bar">
+      <div class="stat-item">
+        <div class="stat-number gold" data-target="523">0</div>
+        <div class="stat-label">Shops Connected</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number terra" data-target="42">0</div>
+        <div class="stat-label">Wholesale Suppliers</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number green" data-target="12847">0</div>
+        <div class="stat-label">Orders Completed</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number blue" data-target="98">0</div>
+        <div class="stat-label">% Delivery Success</div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+      <div class="section-header">
+        <span class="section-label">Platform Features</span>
+        <h2 class="section-title">Everything you need to run your business</h2>
+        <p class="section-subtitle">From finding suppliers to tracking your sales, mARK brings all your business tools together in one place.</p>
+      </div>
+      <div class="features-grid">
+        <!-- Feature 1: Marketplace -->
+        <div class="feature-card" style="--feature-color: var(--color-primary-400)">
+          <div class="feature-icon" style="background: rgba(245, 166, 35, 0.1);">🏪</div>
+          <h3 class="feature-title">Supplier Marketplace</h3>
+          <p class="feature-desc">Find and connect with verified wholesale suppliers near you. Compare prices, check stock availability, and order in seconds.</p>
+          <ul class="feature-list">
+            <li>Map-based supplier discovery</li>
+            <li>Real-time stock levels</li>
+            <li>Price comparison tools</li>
+            <li>WhatsApp ordering</li>
+          </ul>
+        </div>
+
+        <!-- Feature 2: Community -->
+        <div class="feature-card" style="--feature-color: var(--color-accent-400)">
+          <div class="feature-icon" style="background: rgba(45, 106, 79, 0.1);">🛡️</div>
+          <h3 class="feature-title">Community & Safety</h3>
+          <p class="feature-desc">Stay connected with fellow shop owners. Share safety alerts, trade tips, and build a stronger community together.</p>
+          <ul class="feature-list">
+            <li>Real-time safety alerts</li>
+            <li>Community forum</li>
+            <li>Safety index per area</li>
+            <li>CIPC registration help</li>
+          </ul>
+        </div>
+
+        <!-- Feature 3: Business Tools -->
+        <div class="feature-card" style="--feature-color: var(--color-info-400)">
+          <div class="feature-icon" style="background: rgba(78, 168, 222, 0.1);">📊</div>
+          <h3 class="feature-title">Business Management</h3>
+          <p class="feature-desc">Simple, powerful tools to track your sales, manage credit, log expenses, and understand your profit margins.</p>
+          <ul class="feature-list">
+            <li>Book of Sales tracking</li>
+            <li>Credit management</li>
+            <li>Expense logging</li>
+            <li>Profit & loss reports</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+      <div class="cta-content">
+        <h2 class="cta-title">Ready to grow your business?</h2>
+        <p class="cta-subtitle">Join hundreds of shop owners in Tshwane who are using mARK to save time, save money, and stay safe.</p>
+        <button class="btn btn-primary btn-lg" id="cta-signup">Get Started — It's Free</button>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="landing-footer">
+      <span>© 2024 mARK — Powered by <a href="#">Corvexis Digital</a></span>
+      <span>Built for South Africa's informal retail community 🇿🇦</span>
+    </footer>
+
+  </div>
+
+  <!-- Login/Register Modal (hidden) -->
+  <div class="modal-backdrop" id="auth-backdrop"></div>
+  <div class="modal" id="auth-modal" style="max-width: 540px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="auth-modal-title">Welcome to mARK</h3>
+      <button class="modal-close" id="auth-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- Auth Message (inline errors / success) -->
+      <div class="auth-message" id="auth-message"></div>
+      <!-- Tabs -->
+      <div class="login-tabs">
+        <button class="login-tab active" data-tab="login">Log In</button>
+        <button class="login-tab" data-tab="register">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form class="login-form" id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="login-identifier">Phone Number or Email</label>
+          <input type="text" class="form-input" id="login-identifier" placeholder="+27 78 123 4567 or email@example.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-pin">PIN / Password</label>
+          <input type="password" class="form-input" id="login-pin" placeholder="Enter your PIN or Password" required />
+        </div>
+        <div class="form-group" style="align-items: flex-end;">
+          <a href="#" style="font-size: var(--text-xs); color: var(--color-primary-400); text-decoration: none;">Forgot Password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: var(--space-2);">Log In</button>
+      </form>
+
+      <!-- Register Form (hidden by default) -->
+      <form class="login-form" id="register-form" style="display: none;">
+        <div class="form-group">
+          <label class="form-label">I am a...</label>
+          <div class="role-selector">
+            <button type="button" class="role-option active" data-role="retailer">
+              <div class="role-option-icon">🏪</div>
+              <div class="role-option-label">Shop Owner</div>
+            </button>
+            <button type="button" class="role-option" data-role="supplier">
+              <div class="role-option-icon">🏭</div>
+              <div class="role-option-label">Supplier</div>
+            </button>
+            <button type="button" class="role-option" data-role="transporter">
+              <div class="role-option-icon">🚛</div>
+              <div class="role-option-label">Transporter</div>
+            </button>
+          </div>
+        </div>
+        
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          <div class="form-group">
+            <label class="form-label" for="reg-name">Full Name</label>
+            <input type="text" class="form-input" id="reg-name" placeholder="e.g. Lerato Molefe" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-business">Business Name</label>
+            <input type="text" class="form-input" id="reg-business" placeholder="e.g. Lerato's Spaza" required />
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          <div class="form-group">
+            <label class="form-label" for="reg-phone">Phone Number</label>
+            <input type="tel" class="form-input" id="reg-phone" placeholder="+27 78 123 4567" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email">Email Address</label>
+            <input type="email" class="form-input" id="reg-email" placeholder="lerato@example.com" required />
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          <div class="form-group">
+            <label class="form-label" for="reg-password">Password</label>
+            <input type="password" class="form-input" id="reg-password" placeholder="Create a password" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-address">Physical Address</label>
+            <input type="text" class="form-input" id="reg-address" placeholder="e.g. 42 Main Road, Soshanguve" required />
+          </div>
+        </div>
+
+        <div class="form-group" style="flex-direction: row; align-items: center; gap: var(--space-2); margin-top: var(--space-2);">
+          <input type="checkbox" id="reg-cipc" style="width: 16px; height: 16px;" />
+          <label class="form-label" for="reg-cipc" style="margin: 0; cursor: pointer; color: var(--text-secondary);">My business is CIPC registered</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: var(--space-2);">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/vendor/supabase-js.umd.js"></script>
+  <script type="module" src="./js/pages/landing.js"></script>
+</body>
+</html>

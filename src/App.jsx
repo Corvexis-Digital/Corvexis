@@ -8,6 +8,7 @@ import Services from './pages/Services'
 import AppHub from './pages/AppHub'
 import Projects from './pages/Projects'
 import Themes from './pages/Themes'
+import Electrical from './pages/Electrical'
 import { ThemeProvider } from './context/ThemeContext'
 
 function AnimatedRoutes() {
@@ -21,6 +22,7 @@ function AnimatedRoutes() {
         <Route path="/hub" element={<AppHub />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/themes" element={<Themes />} />
+        <Route path="/v2" element={<Electrical />} />
       </Routes>
     </AnimatePresence>
   )

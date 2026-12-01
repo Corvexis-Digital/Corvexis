@@ -51,7 +51,7 @@ const projects = [
         status: 'Beta',
         image: null,
         tags: ['SaaS', 'eCommerce', 'Dashboard'],
-        link: null
+        link: `${SITE_BASE}sites/mark/index.html`
     },
     {
         id: 'forge-builder',
@@ -63,7 +63,7 @@ const projects = [
         status: 'Beta',
         image: null,
         tags: ['SaaS', 'No-Code', 'Builder'],
-        link: null
+        link: `${SITE_BASE}sites/forge/index.html`
     },
     {
         id: 'student-connect',
@@ -111,7 +111,7 @@ const projects = [
         status: 'Live',
         image: null,
         tags: ['AI', 'Python', 'Video'],
-        link: null
+        link: `${SITE_BASE}sites/clipping/index.html`
     },
     {
         id: 'mzansi-voice',

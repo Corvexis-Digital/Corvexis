@@ -1,0 +1,425 @@
+/* ============================================
+   mARK Entrepreneur Engagement Widgets
+   ============================================ */
+
+/* ── Stack Layout ────────────────────────────── */
+.entrepreneur-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ── Milestones Card ─────────────────────────── */
+.entrepreneur-milestones-card .card-header {
+  align-items: center;
+}
+
+.milestone-progress-ring {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+.circular-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.circle-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 3;
+}
+
+.circle {
+  fill: none;
+  stroke: var(--color-primary-400, #f5a623);
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: milestoneProgress 1.2s ease-out forwards;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+@keyframes milestoneProgress {
+  from { stroke-dasharray: 0, 100; }
+}
+
+.percentage {
+  fill: var(--text-primary, #fff);
+  font-size: 0.5em;
+  text-anchor: middle;
+  font-weight: 700;
+  font-family: var(--font-heading);
+}
+
+.milestones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.milestone-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg, 12px);
+  transition: all 0.25s ease;
+  position: relative;
+}
+
+.milestone-badge.achieved {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.milestone-badge.locked {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  opacity: 0.55;
+}
+
+.milestone-badge.achieved:hover {
+  background: rgba(34, 197, 94, 0.14);
+  transform: translateY(-1px);
+}
+
+.milestone-icon {
+  font-size: 1.5rem;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.milestone-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.milestone-title {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-primary, #fff);
+  line-height: 1.3;
+}
+
+.milestone-desc {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-tertiary, #6b6b80);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.milestone-check {
+  color: #22c55e;
+  font-weight: 700;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+}
+
+/* ── Growth Tracker ──────────────────────────── */
+.entrepreneur-growth-card .card-header {
+  align-items: center;
+}
+
+.growth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: var(--font-bold, 700);
+  font-family: var(--font-heading);
+}
+
+.growth-badge.up {
+  background: rgba(34, 197, 94, 0.12);
+  color: #86efac;
+}
+
+.growth-badge.down {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+.growth-body {
+  margin-top: var(--space-3);
+}
+
+.growth-stats {
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.growth-stat-label {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-tertiary, #6b6b80);
+  margin-bottom: 2px;
+}
+
+.growth-stat-value {
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: var(--font-bold, 700);
+  font-family: var(--font-heading);
+  color: var(--text-primary, #fff);
+}
+
+.growth-stat-value.secondary {
+  color: var(--text-secondary, #a0a0b5);
+  font-size: var(--text-lg, 1.125rem);
+}
+
+.growth-sparkline {
+  height: 40px;
+  margin-bottom: var(--space-3);
+}
+
+.growth-sparkline svg {
+  width: 100%;
+  height: 100%;
+}
+
+.growth-message {
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--text-secondary, #a0a0b5);
+  line-height: 1.5;
+  padding: var(--space-3);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-md, 8px);
+  border-left: 3px solid var(--color-primary-400, #f5a623);
+}
+
+/* ── Tip of the Day ──────────────────────────── */
+.entrepreneur-tip-card {
+  background: linear-gradient(145deg, var(--surface-1, #1a1a2e), rgba(78, 168, 222, 0.06)) !important;
+  border: 1px solid rgba(78, 168, 222, 0.15) !important;
+}
+
+.tip-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.tip-icon {
+  font-size: 2rem;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(78, 168, 222, 0.1);
+  border-radius: var(--radius-lg, 12px);
+  flex-shrink: 0;
+}
+
+.tip-label {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--color-info-400, #4ea8de);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tip-category {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-tertiary, #6b6b80);
+}
+
+.tip-title {
+  font-size: var(--text-base, 1rem);
+  font-weight: var(--font-bold, 700);
+  color: var(--text-primary, #fff);
+  margin-bottom: var(--space-2);
+}
+
+.tip-body {
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--text-secondary, #a0a0b5);
+  line-height: 1.6;
+}
+
+/* ── Community Rank ──────────────────────────── */
+.entrepreneur-rank-card {
+  background: linear-gradient(145deg, var(--surface-1, #1a1a2e), rgba(245, 166, 35, 0.05)) !important;
+  border: 1px solid rgba(245, 166, 35, 0.12) !important;
+}
+
+.rank-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.rank-left {
+  flex-shrink: 0;
+}
+
+.rank-badge {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(245, 166, 35, 0.15), rgba(245, 166, 35, 0.05));
+  border: 2px solid rgba(245, 166, 35, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.rank-position {
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: var(--font-extrabold, 800);
+  font-family: var(--font-heading);
+  color: var(--color-primary-400, #f5a623);
+  line-height: 1;
+}
+
+.rank-of {
+  font-size: 0.6rem;
+  color: var(--text-tertiary, #6b6b80);
+  margin-top: 2px;
+}
+
+.rank-center {
+  flex: 1;
+  min-width: 0;
+}
+
+.rank-title {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-tertiary, #6b6b80);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--space-1);
+}
+
+.rank-message {
+  font-size: var(--text-base, 1rem);
+  color: var(--text-primary, #fff);
+  margin-bottom: var(--space-3);
+}
+
+.rank-message strong {
+  color: var(--color-primary-400, #f5a623);
+}
+
+.rank-bar-container {
+  width: 100%;
+}
+
+.rank-bar {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 100px;
+  overflow: hidden;
+  margin-bottom: var(--space-1);
+}
+
+.rank-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e07a5f, #f5a623, #22c55e);
+  border-radius: 100px;
+  transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: rankBarGrow 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes rankBarGrow {
+  from { width: 0% !important; }
+}
+
+.rank-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  color: var(--text-tertiary, #6b6b80);
+}
+
+.rank-right {
+  flex-shrink: 0;
+}
+
+.trust-score-display {
+  text-align: center;
+}
+
+.trust-score-value {
+  font-size: var(--text-3xl, 1.875rem);
+  font-weight: var(--font-extrabold, 800);
+  font-family: var(--font-heading);
+  color: var(--color-primary-400, #f5a623);
+  line-height: 1;
+}
+
+.trust-score-label {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-tertiary, #6b6b80);
+  margin-top: 4px;
+}
+
+/* ── Sidebar Logout Button ───────────────────── */
+.sidebar-logout-btn {
+  background: none;
+  border: none;
+  color: var(--text-tertiary, #6b6b80);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-md, 8px);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.sidebar-logout-btn:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* ── Header Logout Button ────────────────────── */
+.header-logout-btn {
+  background: none;
+  border: none;
+  color: var(--text-tertiary, #6b6b80);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: var(--radius-md, 8px);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-logout-btn:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* ── Responsive ──────────────────────────────── */
+@media (max-width: 768px) {
+  .milestones-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rank-content {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-4);
+  }
+
+  .rank-bar-labels {
+    font-size: 0.6rem;
+  }
+}

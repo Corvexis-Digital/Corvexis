@@ -1,0 +1,173 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community — mARK</title>
+  <meta name="description" content="Community forum, safety alerts, and resources for informal retailers." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <style>
+    .community-layout { display: grid; grid-template-columns: 1fr 340px; gap: var(--space-6); }
+    .post-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-5); margin-bottom: var(--space-4); transition: border-color var(--duration-fast); }
+    .post-card:hover { border-color: var(--border-default); }
+    .post-card.alert-post { border-left: 3px solid var(--color-danger-400); }
+    .post-card.announcement-post { border-left: 3px solid var(--color-primary-400); }
+    .post-header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+    .post-author-info { flex: 1; }
+    .post-author-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--text-primary); display: flex; align-items: center; gap: var(--space-2); }
+    .post-author-business { font-size: var(--text-xs); color: var(--text-tertiary); }
+    .post-time { font-size: var(--text-xs); color: var(--text-tertiary); }
+    .post-title { font-size: var(--text-md); font-weight: var(--font-bold); margin-bottom: var(--space-2); color: var(--text-primary); }
+    .post-content { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.7; white-space: pre-line; margin-bottom: var(--space-4); }
+    .post-actions { display: flex; align-items: center; gap: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+    .post-action { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-tertiary); cursor: pointer; background: none; border: none; font-family: var(--font-body); transition: color var(--duration-fast); }
+    .post-action:hover { color: var(--color-primary-400); }
+    .post-action svg { width: 14px; height: 14px; }
+    .community-sidebar-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-5); margin-bottom: var(--space-4); }
+    .community-sidebar-card h4 { font-size: var(--text-sm); font-weight: var(--font-bold); margin-bottom: var(--space-3); }
+    .safety-map-widget { height: 220px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); margin-bottom: var(--space-3); }
+    .filter-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-6); flex-wrap: wrap; }
+    .filter-tab { padding: var(--space-2) var(--space-4); font-size: var(--text-xs); font-weight: var(--font-semibold); border-radius: var(--radius-full); border: 1px solid var(--border-default); background: none; color: var(--text-secondary); cursor: pointer; font-family: var(--font-body); transition: all var(--duration-fast); }
+    .filter-tab:hover { border-color: var(--color-primary-400); color: var(--color-primary-400); }
+    .filter-tab.active { background: var(--color-primary-400); border-color: var(--color-primary-400); color: var(--text-inverse); }
+    .cipc-step { display: flex; gap: var(--space-3); padding: var(--space-2) 0; }
+    .cipc-step-num { width: 24px; height: 24px; border-radius: var(--radius-full); background: var(--color-primary-400); color: var(--text-inverse); font-size: var(--text-xs); font-weight: var(--font-bold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .cipc-step-text { font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.5; }
+    @media (max-width: 1024px) { .community-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app"></div>
+  <script type="module">
+    import { initPage } from '/js/app.js';
+    import { initMap, addSafetyOverlay } from '/js/components/map.js';
+    import { communityPosts, safetyReports } from '/js/data/mock-community.js';
+    import { timeAgo, getInitials } from '/js/utils/helpers.js';
+
+    const content = initPage({ pageId: 'community', pageTitle: 'Community', breadcrumbs: ['Forum & Safety'] });
+
+    // Filter tabs
+    const filters = document.createElement('div');
+    filters.className = 'filter-tabs animate-fade-in-up';
+    filters.innerHTML = `
+      <button class="filter-tab active" data-filter="all">All Posts</button>
+      <button class="filter-tab" data-filter="alert">🚨 Alerts</button>
+      <button class="filter-tab" data-filter="tip">💡 Tips</button>
+      <button class="filter-tab" data-filter="discussion">💬 Discussions</button>
+      <button class="filter-tab" data-filter="announcement">📢 Announcements</button>
+    `;
+    content.appendChild(filters);
+
+    // Main layout
+    const layout = document.createElement('div');
+    layout.className = 'community-layout animate-fade-in-up stagger-2';
+
+    // Posts feed
+    const feed = document.createElement('div');
+    feed.className = 'posts-feed';
+    feed.id = 'posts-feed';
+
+    // Sidebar
+    const sidebar = document.createElement('div');
+    sidebar.className = 'community-sidebar';
+    sidebar.innerHTML = `
+      <div class="community-sidebar-card">
+        <h4>📍 Safety Map</h4>
+        <div class="safety-map-widget" id="safety-map"></div>
+        <p style="font-size: var(--text-xs); color: var(--text-tertiary);">${safetyReports.length} incidents reported this week</p>
+      </div>
+
+      <div class="community-sidebar-card">
+        <h4>📋 CIPC Registration Guide</h4>
+        <p style="font-size: var(--text-xs); color: var(--text-tertiary); margin-bottom: var(--space-3);">Register your spaza shop as a formal business:</p>
+        <div class="cipc-step"><span class="cipc-step-num">1</span><span class="cipc-step-text">Get your SA ID or valid passport ready</span></div>
+        <div class="cipc-step"><span class="cipc-step-num">2</span><span class="cipc-step-text">Check business name on cipc.co.za</span></div>
+        <div class="cipc-step"><span class="cipc-step-num">3</span><span class="cipc-step-text">Complete CoR forms online</span></div>
+        <div class="cipc-step"><span class="cipc-step-num">4</span><span class="cipc-step-text">Pay R175 registration fee</span></div>
+        <div class="cipc-step"><span class="cipc-step-num">5</span><span class="cipc-step-text">Open a business bank account</span></div>
+        <button class="btn btn-accent btn-sm" style="width: 100%; margin-top: var(--space-3);">Learn More</button>
+      </div>
+
+      <div class="community-sidebar-card">
+        <h4>🏆 Top Contributors</h4>
+        <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+          <div style="display: flex; align-items: center; gap: var(--space-2);">
+            <div class="avatar avatar-sm" style="background: #16a34a;">PM</div>
+            <span style="font-size: var(--text-xs); color: var(--text-secondary);">Patrick Moyo</span>
+            <span class="badge badge-primary" style="margin-left: auto;">92 likes</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: var(--space-2);">
+            <div class="avatar avatar-sm" style="background: #4ea8de;">TN</div>
+            <span style="font-size: var(--text-xs); color: var(--text-secondary);">Thembi Ndaba</span>
+            <span class="badge badge-primary" style="margin-left: auto;">67 likes</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: var(--space-2);">
+            <div class="avatar avatar-sm" style="background: #a855f7;">SK</div>
+            <span style="font-size: var(--text-xs); color: var(--text-secondary);">Sibongile Khumalo</span>
+            <span class="badge badge-primary" style="margin-left: auto;">56 likes</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    layout.appendChild(feed);
+    layout.appendChild(sidebar);
+    content.appendChild(layout);
+
+    // Render posts
+    function renderPosts(filter = 'all') {
+      const filtered = filter === 'all' ? communityPosts : communityPosts.filter(p => p.type === filter);
+      feed.innerHTML = filtered.map(post => `
+        <div class="post-card ${post.type === 'alert' ? 'alert-post' : post.type === 'announcement' ? 'announcement-post' : ''}">
+          <div class="post-header">
+            <div class="avatar" style="background: ${post.authorAvatar};">${getInitials(post.authorName)}</div>
+            <div class="post-author-info">
+              <div class="post-author-name">
+                ${post.authorName}
+                ${post.isVerified ? '<span class="trust-badge" style="font-size:9px; padding:1px 6px;">✓</span>' : ''}
+              </div>
+              <div class="post-author-business">${post.authorBusiness}</div>
+            </div>
+            <span class="post-time">${timeAgo(post.createdAt)}</span>
+          </div>
+          <h3 class="post-title">${post.title}</h3>
+          <div class="post-content">${post.content}</div>
+          <div class="post-actions">
+            <button class="post-action">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+              ${post.likes}
+            </button>
+            <button class="post-action">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              ${post.replies} replies
+            </button>
+            <button class="post-action" style="margin-left: auto;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+              Share
+            </button>
+          </div>
+        </div>
+      `).join('') || '<div style="text-align: center; padding: var(--space-12); color: var(--text-tertiary);">No posts in this category.</div>';
+    }
+
+    renderPosts();
+
+    // Filter tabs
+    filters.querySelectorAll('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        filters.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        renderPosts(tab.dataset.filter);
+      });
+    });
+
+    // Safety map
+    initMap('safety-map', { zoom: 13 }).then(map => {
+      addSafetyOverlay(map, safetyReports);
+    });
+  </script>
+</body>
+</html>

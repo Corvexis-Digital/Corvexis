@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { questions } from '../data/questions';
 
-const GRID_WIDTH = 20;
-const GRID_DEPTH = 20;
+const GRID_WIDTH = 30;
+const GRID_DEPTH = 30;
 
 const LEVELS = [
     {
@@ -58,6 +58,22 @@ const LEVELS = [
         ]
     }
 ];
+
+// 将原有 20x20 关卡图案居中放入更大的棋盘（30x30）
+const padMap = (map) => {
+    const padRows = Math.floor((GRID_DEPTH - map.length) / 2);
+    const padCols = Math.floor((GRID_WIDTH - map[0].length) / 2);
+    const emptyRow = () => Array(GRID_WIDTH).fill(0);
+    const padded = [];
+    for (let i = 0; i < padRows; i++) padded.push(emptyRow());
+    map.forEach(row => padded.push([
+        ...Array(padCols).fill(0), ...row, ...Array(padCols).fill(0)
+    ]));
+    for (let i = 0; i < padRows; i++) padded.push(emptyRow());
+    return padded;
+};
+
+LEVELS.forEach(level => { level.heightMap = padMap(level.heightMap); });
 
 const DISTRACTORS = ['H₂O', 'CO₂', 'NaCl', 'O₂', 'NH₃', 'CH₄', 'C₆H₁₂O₆', 'HCl', 'NaOH', 'NO₂', 'N₂', 'Cl₂'];
 

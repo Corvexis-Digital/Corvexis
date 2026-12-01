@@ -1,0 +1,991 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compliance Concierge — mARK</title>
+  <meta name="description" content="AI-powered regulatory advisor that explains South African municipal notices and license forms in plain language, translated into your local language." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+
+  <style>
+    /* ─── Page Layout ─────────────────────────────────────────── */
+    .compliance-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    /* ─── AI Advisor Hero Card ────────────────────────────────── */
+    .advisor-hero {
+      background: linear-gradient(135deg,
+        rgba(245, 166, 35, 0.08) 0%,
+        rgba(30, 30, 42, 0.9) 40%,
+        rgba(78, 168, 222, 0.06) 100%);
+      border: 1px solid rgba(245, 166, 35, 0.2);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .advisor-hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--color-primary-400), var(--color-secondary-400), var(--color-info-400));
+    }
+
+    .advisor-hero-header {
+      padding: var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-4);
+    }
+
+    .advisor-icon-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(245, 166, 35, 0.2), rgba(224, 122, 95, 0.2));
+      border: 1px solid rgba(245, 166, 35, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .advisor-hero-title { font-size: var(--text-xl); font-weight: var(--font-bold); margin-bottom: 2px; }
+    .advisor-hero-subtitle { font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.5; }
+
+    .advisor-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(245, 166, 35, 0.15);
+      border: 1px solid rgba(245, 166, 35, 0.25);
+      color: var(--color-primary-400);
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      margin-top: var(--space-2);
+    }
+
+    .advisor-body { padding: var(--space-6); }
+
+    /* ─── Upload Zone ─────────────────────────────────────────── */
+    .upload-area {
+      border: 2px dashed rgba(245, 166, 35, 0.3);
+      border-radius: var(--radius-lg);
+      padding: var(--space-8) var(--space-6);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--duration-base) var(--ease-default);
+      background: rgba(245, 166, 35, 0.03);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-area:hover, .upload-area.drag-over {
+      border-color: var(--color-primary-400);
+      background: rgba(245, 166, 35, 0.07);
+      transform: translateY(-1px);
+    }
+
+    .upload-area.has-image {
+      border-color: rgba(78, 168, 222, 0.4);
+      background: rgba(78, 168, 222, 0.05);
+    }
+
+    .upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-lg);
+      background: rgba(245, 166, 35, 0.1);
+      border: 1px solid rgba(245, 166, 35, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto var(--space-4);
+      color: var(--color-primary-400);
+      transition: all var(--duration-base);
+    }
+
+    .upload-area:hover .upload-icon { transform: scale(1.08); }
+    .upload-title { font-size: var(--text-md); font-weight: var(--font-semibold); color: var(--text-primary); margin-bottom: var(--space-1); }
+    .upload-hint { font-size: var(--text-xs); color: var(--text-tertiary); }
+
+    /* Preview thumbnail */
+    .image-preview-wrap {
+      display: none;
+      align-items: center;
+      gap: var(--space-4);
+      margin-top: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      background: var(--surface-2);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .image-preview-wrap.visible { display: flex; }
+    .image-thumb { width: 52px; height: 52px; border-radius: var(--radius-sm); object-fit: cover; }
+    .image-preview-info { flex: 1; text-align: left; }
+    .image-preview-name { font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--text-primary); }
+    .image-preview-size { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 2px; }
+    .image-clear-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-tertiary);
+      padding: var(--space-1);
+      border-radius: var(--radius-sm);
+      transition: color var(--duration-fast);
+      display: flex;
+    }
+    .image-clear-btn:hover { color: var(--color-danger-400); }
+
+    /* ─── Language Selector ───────────────────────────────────── */
+    .advisor-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-3);
+      margin-top: var(--space-5);
+      align-items: end;
+    }
+
+    .lang-selector-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+    .lang-selector-label { font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .lang-selector {
+      background: var(--surface-2);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-3);
+      font-size: var(--text-sm);
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: border-color var(--duration-fast);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b80' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+    .lang-selector:focus { border-color: var(--color-primary-400); outline: none; }
+
+    .analyze-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-5);
+      background: linear-gradient(135deg, var(--color-primary-400), var(--color-secondary-400));
+      color: var(--text-inverse);
+      font-weight: var(--font-bold);
+      font-size: var(--text-sm);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--duration-base) var(--ease-default);
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(245, 166, 35, 0.3);
+      height: 38px;
+    }
+    .analyze-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245, 166, 35, 0.4); }
+    .analyze-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .analyze-btn svg { flex-shrink: 0; }
+
+    /* ─── AI Response Panel ───────────────────────────────────── */
+    .advisor-response {
+      margin-top: var(--space-6);
+      display: none;
+    }
+    .advisor-response.visible { display: block; }
+
+    .advisor-response-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .advisor-response-title {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, rgba(78, 168, 222, 0.15), rgba(124, 58, 237, 0.15));
+      border: 1px solid rgba(78, 168, 222, 0.25);
+      color: var(--color-info-400);
+      font-size: 10px;
+      font-weight: var(--font-bold);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      letter-spacing: 0.05em;
+    }
+
+    .response-actions { display: flex; gap: var(--space-2); }
+
+    .response-content {
+      font-size: var(--text-sm);
+      line-height: 1.75;
+      color: var(--text-secondary);
+    }
+
+    /* Advisor section formatting */
+    .response-content .advisor-section-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin: var(--space-5) 0 var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: var(--surface-2);
+      border-radius: var(--radius-md);
+      border-left: 3px solid var(--color-primary-400);
+    }
+    .response-content .advisor-section-header:first-child { margin-top: 0; }
+    .response-content .advisor-icon { font-size: 1rem; line-height: 1; }
+    .response-content .advisor-section-title { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--text-primary); }
+    .response-content .advisor-para { margin: var(--space-2) 0; color: var(--text-secondary); }
+    .response-content .advisor-list { margin: var(--space-2) 0 var(--space-2) var(--space-5); }
+    .response-content .advisor-list li { margin-bottom: var(--space-1); }
+    .response-content strong { color: var(--text-primary); }
+
+    /* Thinking / Loading state */
+    .advisor-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-4);
+      padding: var(--space-8);
+      text-align: center;
+    }
+
+    .ai-spinner {
+      width: 48px;
+      height: 48px;
+      position: relative;
+    }
+
+    .ai-spinner-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      animation: spin 1.4s linear infinite;
+    }
+
+    .ai-spinner-ring:nth-child(1) {
+      border-top-color: var(--color-primary-400);
+      animation-duration: 1.4s;
+    }
+
+    .ai-spinner-ring:nth-child(2) {
+      border-right-color: var(--color-secondary-400);
+      animation-duration: 1.8s;
+      animation-direction: reverse;
+      inset: 6px;
+    }
+
+    .ai-spinner-ring:nth-child(3) {
+      border-bottom-color: var(--color-info-400);
+      animation-duration: 2.2s;
+      inset: 12px;
+    }
+
+    .advisor-loading-text { font-size: var(--text-sm); color: var(--text-secondary); }
+    .advisor-loading-subtext { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 2px; }
+
+    /* Typing cursor */
+    .typing-cursor::after {
+      content: '▌';
+      color: var(--color-primary-400);
+      animation: pulse 1s infinite;
+      margin-left: 2px;
+    }
+
+    /* ─── Example Notice Chips ────────────────────────────────── */
+    .example-notices {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border-subtle);
+    }
+    .example-notices-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .example-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .example-chip {
+      font-size: var(--text-xs);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--duration-fast);
+    }
+    .example-chip:hover { border-color: var(--color-primary-400); color: var(--color-primary-400); background: rgba(245,166,35,0.07); }
+
+    /* ─── Document Checklist (Sidebar) ───────────────────────── */
+    .sidebar-panel { display: flex; flex-direction: column; gap: var(--space-4); }
+
+    .progress-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--color-primary-400) 25%, var(--surface-3) 0);
+    }
+
+    .circular-progress {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      margin: 0 auto var(--space-3);
+    }
+
+    .circular-progress svg { transform: rotate(-90deg); }
+
+    .circular-progress-track { fill: none; stroke: var(--surface-3); stroke-width: 8; }
+    .circular-progress-fill {
+      fill: none;
+      stroke: url(#progressGrad);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 212; /* 283 * (1 - 0.25) */
+      transition: stroke-dashoffset 1s var(--ease-out);
+    }
+
+    .progress-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-pct { font-size: var(--text-2xl); font-weight: var(--font-extrabold); color: var(--text-primary); }
+    .progress-pct-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin-top: 2px; }
+
+    .progress-title { font-size: var(--text-md); font-weight: var(--font-bold); margin-bottom: var(--space-1); }
+    .progress-desc { font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.6; margin-bottom: var(--space-4); }
+
+    /* Doc List */
+    .doc-list-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .doc-list-header {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: var(--text-sm);
+      font-weight: var(--font-bold);
+      color: var(--text-primary);
+    }
+
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background var(--duration-fast);
+      cursor: default;
+    }
+    .doc-item:last-child { border-bottom: none; }
+    .doc-item:hover { background: var(--surface-2); }
+
+    .doc-item-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .doc-item-icon.verified { background: rgba(74, 222, 128, 0.12); color: var(--color-success-400); }
+    .doc-item-icon.pending  { background: rgba(251,191,36, 0.12); color: var(--color-warning-400); }
+    .doc-item-icon.missing  { background: rgba(248,113,113, 0.12); color: var(--color-danger-400); }
+
+    .doc-item-info { flex: 1; min-width: 0; }
+    .doc-item-name { font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc-item-status { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; }
+
+    .doc-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .doc-dot.verified { background: var(--color-success-400); }
+    .doc-dot.pending  { background: var(--color-warning-400); box-shadow: 0 0 6px var(--color-warning-400); animation: pulse 2s infinite; }
+    .doc-dot.missing  { background: var(--color-danger-400); }
+
+    /* ─── Corvexis CTA Card ───────────────────────────────────── */
+    .corvexis-card {
+      background: linear-gradient(135deg, rgba(78, 168, 222, 0.07), rgba(124, 58, 237, 0.05));
+      border: 1px solid rgba(78, 168, 222, 0.2);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+    }
+    .corvexis-card-title { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-info-400); margin-bottom: var(--space-1); }
+    .corvexis-card-desc { font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.6; margin-bottom: var(--space-3); }
+
+    /* ─── Copy Button ─────────────────────────────────────────── */
+    .copy-btn {
+      display: flex; align-items: center; gap: 4px;
+      font-size: var(--text-xs); color: var(--text-tertiary);
+      background: var(--surface-2); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 4px 10px;
+      cursor: pointer; transition: all var(--duration-fast);
+    }
+    .copy-btn:hover { color: var(--text-primary); border-color: var(--border-default); }
+
+    /* ─── Error State ─────────────────────────────────────────── */
+    .advisor-error {
+      display: flex; align-items: flex-start; gap: var(--space-3);
+      padding: var(--space-4);
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.2);
+      border-radius: var(--radius-md);
+      color: var(--color-danger-400);
+      font-size: var(--text-sm);
+    }
+
+    /* ─── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .compliance-layout { grid-template-columns: 1fr; }
+      .sidebar-panel { display: grid; grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .advisor-controls { grid-template-columns: 1fr; }
+      .analyze-btn { width: 100%; justify-content: center; }
+      .sidebar-panel { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app"></div>
+
+  <script type="module">
+    import { initPage } from '/js/app.js';
+    import { showToast } from '/js/components/toast.js';
+    import {
+      analyzeRegulatoryDocument,
+      formatAdvisorResponse,
+      SUPPORTED_LANGUAGES
+    } from '/js/components/regulatory-advisor.js';
+
+    // ── Init page shell ──────────────────────────────────────────
+    const content = initPage({
+      pageId: 'compliance',
+      pageTitle: 'Compliance Concierge',
+      breadcrumbs: ['Business Formalization']
+    });
+
+    // ── Render Layout ────────────────────────────────────────────
+    const layout = document.createElement('div');
+    layout.className = 'compliance-layout animate-fade-in-up';
+
+    // ────────────────────────────────────────────────────────────
+    // MAIN PANEL — AI Regulatory Advisor
+    // ────────────────────────────────────────────────────────────
+    const mainPanel = document.createElement('div');
+
+    // Language options HTML
+    const langOptions = SUPPORTED_LANGUAGES
+      .map(l => `<option value="${l.code}" data-name="${l.name}">${l.native} (${l.name})</option>`)
+      .join('');
+
+    mainPanel.innerHTML = `
+      <div class="advisor-hero">
+        <!-- Gradient defs for SVG progress circle (reused globally) -->
+        <svg width="0" height="0" style="position:absolute">
+          <defs>
+            <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f5a623"/>
+              <stop offset="100%" stop-color="#e07a5f"/>
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <!-- Hero Header -->
+        <div class="advisor-hero-header">
+          <div class="advisor-icon-badge">🤖</div>
+          <div style="flex:1">
+            <div class="advisor-hero-title">AI Regulatory Advisor</div>
+            <div class="advisor-hero-subtitle">
+              Take a photo of any municipal notice, license form, or government letter —
+              and we'll explain exactly what it means and what you need to do next.
+            </div>
+            <div class="advisor-tag">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              Powered by Gemini AI • All 11 Official Languages
+            </div>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div class="advisor-body">
+
+          <!-- Upload Zone -->
+          <div class="upload-area" id="upload-area" role="button" aria-label="Upload document photo">
+            <input type="file" id="file-input" accept="image/*,application/pdf" aria-label="Select document file" />
+            <div class="upload-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                <path d="M12 12v9"/>
+                <path d="m16 16-4-4-4 4"/>
+              </svg>
+            </div>
+            <div class="upload-title">Drop your document photo here</div>
+            <div class="upload-hint">
+              JPG, PNG, HEIC or PDF • up to 10MB<br>
+              <strong style="color: var(--text-secondary);">Tip:</strong> Works best with a clear, well-lit photo taken straight-on
+            </div>
+          </div>
+
+          <!-- Image Preview -->
+          <div class="image-preview-wrap" id="image-preview-wrap">
+            <img id="image-thumb" class="image-thumb" src="" alt="Document preview" />
+            <div class="image-preview-info">
+              <div class="image-preview-name" id="image-preview-name">—</div>
+              <div class="image-preview-size" id="image-preview-size">—</div>
+            </div>
+            <button class="image-clear-btn" id="image-clear-btn" aria-label="Remove image">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Language + Analyze Controls -->
+          <div class="advisor-controls">
+            <div class="lang-selector-wrap">
+              <label for="language-select" class="lang-selector-label">🌐 Respond in</label>
+              <select class="lang-selector" id="language-select" aria-label="Select response language">
+                ${langOptions}
+              </select>
+            </div>
+            <button class="analyze-btn" id="analyze-btn" disabled aria-label="Analyze document with AI">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              Analyse Document
+            </button>
+          </div>
+
+          <!-- Example Notice Types -->
+          <div class="example-notices">
+            <div class="example-notices-label">Common document types we can explain</div>
+            <div class="example-chips">
+              <span class="example-chip">🏛️ Municipal Notice</span>
+              <span class="example-chip">📋 License Renewal</span>
+              <span class="example-chip">🏥 Health Certificate</span>
+              <span class="example-chip">💰 Rates Notice</span>
+              <span class="example-chip">🏢 CIPC Letter</span>
+              <span class="example-chip">⚖️ SARS Notice</span>
+              <span class="example-chip">🚧 Trading Permit</span>
+              <span class="example-chip">🔔 Fire Compliance</span>
+            </div>
+          </div>
+
+          <!-- AI Response Area -->
+          <div class="advisor-response" id="advisor-response">
+            <div class="advisor-response-header">
+              <div class="advisor-response-title">
+                <span class="ai-badge">✦ GEMINI AI</span>
+                Analysis Result
+              </div>
+              <div class="response-actions">
+                <button class="copy-btn" id="copy-btn" aria-label="Copy analysis to clipboard">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                  </svg>
+                  Copy
+                </button>
+              </div>
+            </div>
+            <div class="response-content" id="response-content"></div>
+          </div>
+
+        </div>
+      </div>
+    `;
+
+    layout.appendChild(mainPanel);
+
+    // ────────────────────────────────────────────────────────────
+    // SIDEBAR — Formalization Score + Doc Checklist
+    // ────────────────────────────────────────────────────────────
+    const sidebar = document.createElement('div');
+    sidebar.className = 'sidebar-panel';
+    sidebar.innerHTML = `
+
+      <!-- Formalization Score -->
+      <div class="progress-card">
+        <div class="circular-progress" aria-label="Formalization score: 25%">
+          <svg viewBox="0 0 100 100" width="110" height="110">
+            <circle class="circular-progress-track" cx="50" cy="50" r="45"/>
+            <circle class="circular-progress-fill" cx="50" cy="50" r="45" id="progress-ring"/>
+          </svg>
+          <div class="progress-label">
+            <span class="progress-pct" id="progress-pct">25%</span>
+            <span class="progress-pct-label">Score</span>
+          </div>
+        </div>
+        <div class="progress-title">Formalization Score</div>
+        <div class="progress-desc">
+          1 of 4 compliance steps done. Reach 100% to <strong>double your BNPL credit limit</strong> and unlock supplier discounts.
+        </div>
+        <button class="btn btn-secondary" style="width:100%; font-size: var(--text-sm);" id="btn-whiteglove">
+          📞 Request Field Agent Visit
+        </button>
+      </div>
+
+      <!-- Document Checklist -->
+      <div class="doc-list-card">
+        <div class="doc-list-header">Required Documents</div>
+
+        <div class="doc-item">
+          <div class="doc-item-icon verified">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+          </div>
+          <div class="doc-item-info">
+            <div class="doc-item-name">SA ID / Passport</div>
+            <div class="doc-item-status">Verified · Owner ID</div>
+          </div>
+          <div class="doc-dot verified"></div>
+        </div>
+
+        <div class="doc-item">
+          <div class="doc-item-icon pending">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="doc-item-info">
+            <div class="doc-item-name">CIPC Registration</div>
+            <div class="doc-item-status">Under Review · COR14.3</div>
+          </div>
+          <div class="doc-dot pending"></div>
+        </div>
+
+        <div class="doc-item">
+          <div class="doc-item-icon missing">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="12" x2="12" y1="10" y2="14"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+          </div>
+          <div class="doc-item-info">
+            <div class="doc-item-name">Health Certificate</div>
+            <div class="doc-item-status">Missing · Required</div>
+          </div>
+          <div class="doc-dot missing"></div>
+        </div>
+
+        <div class="doc-item">
+          <div class="doc-item-icon missing">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </div>
+          <div class="doc-item-info">
+            <div class="doc-item-name">Trading Permit</div>
+            <div class="doc-item-status">Missing · Municipal</div>
+          </div>
+          <div class="doc-dot missing"></div>
+        </div>
+      </div>
+
+      <!-- Corvexis Digital CTA -->
+      <div class="corvexis-card">
+        <div class="corvexis-card-title">🤝 Corvexis Digital Onboarding</div>
+        <div class="corvexis-card-desc">
+          Struggling with paperwork? Our field agents can visit your shop and handle the entire CIPC and municipal registration process for you.
+        </div>
+        <button class="btn btn-secondary" style="width:100%; font-size: var(--text-xs);" id="btn-corvexis">
+          Book a Field Agent
+        </button>
+      </div>
+    `;
+
+    layout.appendChild(sidebar);
+    content.appendChild(layout);
+
+    // ────────────────────────────────────────────────────────────
+    // State
+    // ────────────────────────────────────────────────────────────
+    let selectedFile = null;
+    let fullResponseText = '';
+
+    const fileInput         = document.getElementById('file-input');
+    const uploadArea        = document.getElementById('upload-area');
+    const imagePreviewWrap  = document.getElementById('image-preview-wrap');
+    const imageThumb        = document.getElementById('image-thumb');
+    const imagePreviewName  = document.getElementById('image-preview-name');
+    const imagePreviewSize  = document.getElementById('image-preview-size');
+    const imageClearBtn     = document.getElementById('image-clear-btn');
+    const langSelect        = document.getElementById('language-select');
+    const analyzeBtn        = document.getElementById('analyze-btn');
+    const advisorResponse   = document.getElementById('advisor-response');
+    const responseContent   = document.getElementById('response-content');
+    const copyBtn           = document.getElementById('copy-btn');
+
+    // ── File handling ────────────────────────────────────────────
+    function handleFile(file) {
+      if (!file) return;
+
+      // Validate type
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+      if (!allowedTypes.includes(file.type) && !file.type.startsWith('image/')) {
+        showToast({ title: 'Unsupported file type', message: 'Please upload a JPG, PNG, HEIC, or PDF file.', type: 'error' });
+        return;
+      }
+
+      // Validate size (10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        showToast({ title: 'File too large', message: 'Please upload a file smaller than 10MB.', type: 'error' });
+        return;
+      }
+
+      selectedFile = file;
+      analyzeBtn.disabled = false;
+
+      // Show preview
+      imagePreviewName.textContent = file.name;
+      imagePreviewSize.textContent = formatFileSize(file.size);
+
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          imageThumb.src = e.target.result;
+          imageThumb.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      } else {
+        // PDF: show icon
+        imageThumb.src = 'data:image/svg+xml,' + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="%23f5a623" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" x2="8" y1="13" y2="13"/>
+            <line x1="16" x2="8" y1="17" y2="17"/>
+            <line x1="10" x2="8" y1="9" y2="9"/>
+          </svg>
+        `);
+      }
+
+      imagePreviewWrap.classList.add('visible');
+      uploadArea.classList.add('has-image');
+
+      // Hide any previous response
+      advisorResponse.classList.remove('visible');
+    }
+
+    function clearFile() {
+      selectedFile = null;
+      fileInput.value = '';
+      imageThumb.src = '';
+      imagePreviewWrap.classList.remove('visible');
+      uploadArea.classList.remove('has-image');
+      analyzeBtn.disabled = true;
+      advisorResponse.classList.remove('visible');
+      responseContent.innerHTML = '';
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    // ── Drag & Drop ──────────────────────────────────────────────
+    uploadArea.addEventListener('dragover', e => {
+      e.preventDefault();
+      uploadArea.classList.add('drag-over');
+    });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+    uploadArea.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadArea.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    imageClearBtn.addEventListener('click', clearFile);
+
+    // ── Analyze ──────────────────────────────────────────────────
+    analyzeBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      const selectedOption = langSelect.options[langSelect.selectedIndex];
+      const langCode = langSelect.value;
+      const langName = selectedOption.dataset.name;
+
+      // Show loading state
+      advisorResponse.classList.add('visible');
+      responseContent.innerHTML = `
+        <div class="advisor-loading">
+          <div class="ai-spinner">
+            <div class="ai-spinner-ring"></div>
+            <div class="ai-spinner-ring"></div>
+            <div class="ai-spinner-ring"></div>
+          </div>
+          <div>
+            <div class="advisor-loading-text">Reading your document…</div>
+            <div class="advisor-loading-subtext">Gemini AI is analysing the image and preparing your explanation</div>
+          </div>
+        </div>
+      `;
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="animate-spin">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+        </svg>
+        Analysing…
+      `;
+
+      try {
+        fullResponseText = '';
+
+        // Clear loading state when first chunk arrives
+        let loadingCleared = false;
+
+        await analyzeRegulatoryDocument(selectedFile, langCode, langName, (accumulated, _word) => {
+          if (!loadingCleared) {
+            responseContent.innerHTML = '<div class="response-content typing-cursor" id="typing-target"></div>';
+            loadingCleared = true;
+          }
+          const target = responseContent.querySelector('#typing-target') || responseContent;
+          target.innerHTML = formatAdvisorResponse(accumulated);
+          fullResponseText = accumulated;
+
+          // Scroll to keep response in view
+          advisorResponse.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        // Remove typing cursor
+        responseContent.innerHTML = formatAdvisorResponse(fullResponseText);
+
+        showToast({
+          title: 'Analysis complete',
+          message: 'Your document has been explained. Scroll down to read.',
+          type: 'success',
+          duration: 4000
+        });
+
+      } catch (error) {
+        console.error('Regulatory Advisor error:', error);
+        responseContent.innerHTML = `
+          <div class="advisor-error">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px">
+              <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+            </svg>
+            <div>
+              <strong>Could not analyse the document</strong><br>
+              <span style="color: var(--text-secondary); font-size: var(--text-xs);">${error.message || 'Something went wrong. Please try again.'}</span>
+            </div>
+          </div>
+        `;
+        showToast({ title: 'Analysis failed', message: error.message, type: 'error' });
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          Analyse Document
+        `;
+      }
+    });
+
+    // ── Copy response ────────────────────────────────────────────
+    copyBtn.addEventListener('click', async () => {
+      if (!fullResponseText) return;
+      try {
+        await navigator.clipboard.writeText(fullResponseText);
+        copyBtn.innerHTML = `
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/>
+          </svg>
+          Copied!
+        `;
+        copyBtn.style.color = 'var(--color-success-400)';
+        setTimeout(() => {
+          copyBtn.innerHTML = `
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+            Copy
+          `;
+          copyBtn.style.color = '';
+        }, 2000);
+      } catch {
+        showToast({ title: 'Copy failed', message: 'Please select and copy the text manually.', type: 'warning' });
+      }
+    });
+
+    // ── Sidebar CTAs ─────────────────────────────────────────────
+    document.getElementById('btn-whiteglove').addEventListener('click', () => {
+      showToast({
+        title: 'Agent Dispatched',
+        message: 'A Corvexis Digital field agent will contact you via WhatsApp shortly.',
+        type: 'success',
+        duration: 5000
+      });
+    });
+
+    document.getElementById('btn-corvexis').addEventListener('click', () => {
+      showToast({
+        title: 'Booking Received',
+        message: 'We\'ll arrange a convenient time for a field agent to visit your shop.',
+        type: 'info',
+        duration: 5000
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketplace — mARK</title>
+  <meta name="description" content="Find and connect with verified wholesale suppliers near your shop." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <style>
+    .marketplace-layout { display: grid; grid-template-columns: 1fr 380px; gap: var(--space-6); height: calc(100vh - var(--header-height) - var(--space-16)); }
+    .map-panel { border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-subtle); min-height: 500px; }
+    .suppliers-panel { overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); }
+    .supplier-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-5); transition: all var(--duration-base) var(--ease-default); cursor: pointer; }
+    .supplier-card:hover { border-color: var(--color-primary-400); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .supplier-header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+    .supplier-avatar { width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; font-weight: 800; flex-shrink: 0; }
+    .supplier-name { font-size: var(--text-md); font-weight: var(--font-bold); color: var(--text-primary); }
+    .supplier-address { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 2px; }
+    .supplier-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .supplier-cats { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+    .supplier-cat-tag { font-size: 10px; padding: 2px 8px; background: var(--surface-3); border-radius: var(--radius-full); color: var(--text-secondary); }
+    .supplier-footer { display: flex; align-items: center; justify-content: space-between; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+    .filter-bar { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); flex-wrap: wrap; }
+    @media (max-width: 1024px) { .marketplace-layout { grid-template-columns: 1fr; } .map-panel { height: 300px; min-height: 300px; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app"></div>
+  <script type="module">
+    import { initPage } from '/js/app.js';
+    import { initMap, addSupplierMarkers } from '/js/components/map.js';
+    import { showToast } from '/js/components/toast.js';
+    import { suppliers, loadSuppliers } from '/js/data/mock-suppliers.js';
+    import { formatDistance, calculateDistance, getInitials } from '/js/utils/helpers.js';
+    import { CURRENT_USER } from '/js/utils/constants.js';
+
+    const content = initPage({ pageId: 'marketplace', pageTitle: 'Marketplace', breadcrumbs: ['Supplier Marketplace'] });
+    let currentSuppliers = [...suppliers]; // start with static data
+
+    // Filter bar
+    const filterBar = document.createElement('div');
+    filterBar.className = 'filter-bar animate-fade-in-up';
+    filterBar.innerHTML = `
+      <div class="search-input-wrapper" style="flex: 1; max-width: 320px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" class="form-input" placeholder="Search suppliers or products..." id="supplier-search" />
+      </div>
+      <select class="form-select" id="category-filter" style="width: 180px;">
+        <option value="">All Categories</option>
+        <option value="Staples">Staples</option>
+        <option value="Beverages">Beverages</option>
+        <option value="Snacks">Snacks</option>
+        <option value="Dairy">Dairy</option>
+        <option value="Household">Household</option>
+        <option value="Fresh Produce">Fresh Produce</option>
+      </select>
+      <select class="form-select" id="sort-filter" style="width: 160px;">
+        <option value="distance">Nearest First</option>
+        <option value="rating">Highest Rated</option>
+        <option value="orders">Most Popular</option>
+      </select>
+    `;
+    content.appendChild(filterBar);
+
+    // Main layout
+    const layout = document.createElement('div');
+    layout.className = 'marketplace-layout animate-fade-in-up stagger-2';
+    layout.innerHTML = `
+      <div class="map-panel" id="marketplace-map"></div>
+      <div class="suppliers-panel" id="suppliers-list"></div>
+    `;
+    content.appendChild(layout);
+
+    // Render suppliers
+    function renderSuppliers(list) {
+      const panel = document.getElementById('suppliers-list');
+      panel.innerHTML = list.map(s => {
+        const dist = calculateDistance(CURRENT_USER.location.lat, CURRENT_USER.location.lng, s.location.lat, s.location.lng);
+        return `
+          <div class="supplier-card" data-id="${s.id}">
+            <div class="supplier-header">
+              <div class="supplier-avatar" style="background: ${s.avatar}">${getInitials(s.businessName)}</div>
+              <div>
+                <div class="supplier-name">${s.businessName} ${s.isVerified ? '<span class="trust-badge" style="font-size:10px; padding:2px 6px;">✓ Verified</span>' : ''}</div>
+                <div class="supplier-address">📍 ${s.address} · ${formatDistance(dist)}</div>
+              </div>
+            </div>
+            <div class="supplier-meta">
+              <span class="badge badge-primary">⭐ ${s.rating}</span>
+              <span class="badge badge-info">${s.totalOrders} orders</span>
+              <span class="badge badge-success">Min R${s.minOrder}</span>
+              <span class="badge badge-warning">Del. R${s.deliveryFee}</span>
+            </div>
+            <div class="supplier-cats">${s.categories.map(c => `<span class="supplier-cat-tag">${c}</span>`).join('')}</div>
+            <div class="supplier-footer">
+              <span style="font-size: var(--text-xs); color: var(--text-tertiary);">🕐 ${s.operatingHours.open} - ${s.operatingHours.close}</span>
+              <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); window.location.href='./orders.html'">Order Now</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render from static data immediately
+    renderSuppliers(currentSuppliers);
+
+    // Then load live Supabase data and re-render
+    loadSuppliers().then(live => {
+      currentSuppliers = live;
+      renderSuppliers(currentSuppliers);
+    });
+
+    // Search & filter
+    document.getElementById('supplier-search').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = currentSuppliers.filter(s => s.businessName.toLowerCase().includes(q) || s.categories.some(c => c.toLowerCase().includes(q)));
+      renderSuppliers(filtered);
+    });
+
+    document.getElementById('category-filter').addEventListener('change', (e) => {
+      const cat = e.target.value;
+      const filtered = cat ? currentSuppliers.filter(s => s.categories.includes(cat)) : currentSuppliers;
+      renderSuppliers(filtered);
+    });
+
+    // Init map
+    initMap('marketplace-map', { zoom: 11 }).then(map => {
+      addSupplierMarkers(map, currentSuppliers);
+    });
+  </script>
+</body>
+</html>

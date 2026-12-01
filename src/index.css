@@ -349,6 +349,45 @@ section {
   }
 }
 
+/* ─── VOLTAGE EDITION (/v2) ───────────────────── */
+.volt-page h1 {
+  background: linear-gradient(100deg, #ffffff 10%, #ffe6a8 48%, #ffb020 72%, #22e3ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.volt-page #volt-contact {
+  scroll-margin-top: 110px;
+}
+
+.volt-hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+}
+
+.volt-card {
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.volt-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(255, 176, 32, 0.45) !important;
+  box-shadow: 0 26px 60px -32px rgba(255, 176, 32, 0.45);
+}
+
+@media screen and (max-width: 900px) {
+  .volt-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .volt-hero > div:last-child {
+    order: -1;
+  }
+}
+
 /* ─── PRINT / REDUCED MOTION ──────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

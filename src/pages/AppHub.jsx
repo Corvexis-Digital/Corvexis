@@ -82,6 +82,30 @@ const apps = [
         badge: null
     },
     {
+        id: 'mark',
+        name: 'mARK',
+        tagline: 'Informal retail supply chain platform',
+        description: 'Market Access & Retail Knowledge — a full multi-page platform connecting spaza shops with wholesale suppliers: marketplace, orders, inventory, logistics, compliance advisor, community safety alerts and business analytics.',
+        icon: Briefcase,
+        color: '#10b981',
+        category: 'Web App',
+        iframeSrc: './sites/mark/index.html',
+        status: 'live',
+        badge: null
+    },
+    {
+        id: 'forge',
+        name: 'Forge Site Builder',
+        tagline: 'No-code visual website builder',
+        description: 'A WordPress-like builder with a Divi-style visual editor, theme library, plugins, WhatsApp catalog automation, auctions, barter and exportable static sites.',
+        icon: Globe,
+        color: '#8b5cf6',
+        category: 'Web App',
+        iframeSrc: './sites/forge/index.html',
+        status: 'live',
+        badge: null
+    },
+    {
         id: 'medibook',
         name: 'Medibook',
         tagline: 'Healthcare appointment ecosystem',
@@ -154,10 +178,9 @@ const apps = [
         icon: Zap,
         color: '#06b6d4',
         category: 'AI',
-        iframeSrc: null,
-        externalUrl: null,
-        status: 'coming',
-        badge: 'In Development'
+        iframeSrc: './sites/clipping/index.html',
+        status: 'live',
+        badge: null
     },
     {
         id: 'mzansi-voice',

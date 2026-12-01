@@ -1,0 +1,255 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Business Tools — mARK</title>
+  <meta name="description" content="Manage your book of sales, credit, expenses, and view profit/loss reports." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <style>
+    .biz-tabs { display: flex; gap: var(--space-1); margin-bottom: var(--space-6); background: var(--surface-1); border-radius: var(--radius-lg); padding: var(--space-1); border: 1px solid var(--border-subtle); width: fit-content; }
+    .biz-tab { padding: var(--space-2) var(--space-5); font-size: var(--text-sm); font-weight: var(--font-semibold); border-radius: var(--radius-md); border: none; background: none; color: var(--text-tertiary); cursor: pointer; font-family: var(--font-body); transition: all var(--duration-fast); }
+    .biz-tab:hover { color: var(--text-secondary); }
+    .biz-tab.active { background: var(--color-primary-400); color: var(--text-inverse); }
+    .biz-section { display: none; }
+    .biz-section.active { display: block; }
+    .chart-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-6); }
+    .chart-wrapper { height: 300px; position: relative; }
+    .pnl-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+    .credit-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); transition: all var(--duration-fast); }
+    .credit-card:hover { border-color: var(--border-default); }
+    .credit-card.overdue { border-left: 3px solid var(--color-danger-400); }
+    .credit-card.paid { opacity: 0.6; }
+    .credit-info { flex: 1; }
+    .credit-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--text-primary); }
+    .credit-detail { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 2px; }
+    .credit-amount { font-size: var(--text-md); font-weight: var(--font-bold); text-align: right; }
+    .credit-due { font-size: var(--text-xs); color: var(--text-tertiary); text-align: right; }
+    .expense-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); }
+    .expense-row:last-child { border-bottom: none; }
+    .expense-cat { font-size: var(--text-xs); font-weight: var(--font-semibold); padding: 2px 10px; border-radius: var(--radius-full); }
+    .expense-cat.stock { background: rgba(245, 166, 35, 0.1); color: var(--color-primary-400); }
+    .expense-cat.transport { background: rgba(78, 168, 222, 0.1); color: var(--color-info-400); }
+    .expense-cat.rent { background: rgba(224, 122, 95, 0.1); color: var(--color-secondary-400); }
+    .expense-cat.utilities { background: rgba(245, 158, 11, 0.1); color: var(--color-warning-400); }
+    .expense-cat.maintenance { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+    @media (max-width: 768px) { .pnl-summary { grid-template-columns: 1fr; } .biz-tabs { width: 100%; overflow-x: auto; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app"></div>
+  <script type="module">
+    import { initPage } from '/js/app.js';
+    import { createPnLChart, createCategoryChart } from '/js/components/charts.js';
+    import { openModal, closeModal } from '/js/components/modals.js';
+    import { showToast } from '/js/components/toast.js';
+    import { salesRecords, credits, expenses } from '/js/data/mock-orders.js';
+    import { formatCurrency, formatDate, timeAgo } from '/js/utils/helpers.js';
+
+    const content = initPage({ pageId: 'business', pageTitle: 'Business Tools', breadcrumbs: ['Financial Management'] });
+
+    // Tabs
+    const tabs = document.createElement('div');
+    tabs.className = 'biz-tabs animate-fade-in-up';
+    tabs.innerHTML = `
+      <button class="biz-tab active" data-section="overview">📊 Overview</button>
+      <button class="biz-tab" data-section="sales">💰 Book of Sales</button>
+      <button class="biz-tab" data-section="credit">📒 Credit Book</button>
+      <button class="biz-tab" data-section="expenses">🧾 Expenses</button>
+    `;
+    content.appendChild(tabs);
+
+    // === OVERVIEW SECTION ===
+    const totalRevenue = salesRecords.reduce((s, r) => s + r.total, 0);
+    const totalExpenses = expenses.reduce((s, e) => s + e.amount, 0);
+    const profit = totalRevenue - totalExpenses;
+    const outstandingCredit = credits.filter(c => !c.isRepaid).reduce((s, c) => s + c.amount, 0);
+
+    const overviewSection = document.createElement('div');
+    overviewSection.className = 'biz-section active';
+    overviewSection.id = 'section-overview';
+    overviewSection.innerHTML = `
+      <div class="pnl-summary animate-fade-in-up stagger-1">
+        <div class="stat-card" style="--stat-color: var(--color-success-400);">
+          <div class="stat-card-label">Total Revenue (7 days)</div>
+          <div class="stat-card-value" style="color: var(--color-success-400);">${formatCurrency(totalRevenue)}</div>
+          <div class="stat-card-trend up">↑ 8.2% vs last week</div>
+        </div>
+        <div class="stat-card" style="--stat-color: var(--color-danger-400);">
+          <div class="stat-card-label">Total Expenses (7 days)</div>
+          <div class="stat-card-value" style="color: var(--color-danger-400);">${formatCurrency(totalExpenses)}</div>
+        </div>
+        <div class="stat-card" style="--stat-color: ${profit > 0 ? 'var(--color-success-400)' : 'var(--color-danger-400)'};">
+          <div class="stat-card-label">Net Profit</div>
+          <div class="stat-card-value" style="color: ${profit > 0 ? 'var(--color-success-400)' : 'var(--color-danger-400)'};">${formatCurrency(profit)}</div>
+          <div class="stat-card-trend ${profit > 0 ? 'up' : 'down'}">${profit > 0 ? '✓ Profitable' : '⚠ Loss'}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2 animate-fade-in-up stagger-3" style="gap: var(--space-6);">
+        <div class="chart-card">
+          <div class="card-header">
+            <div class="card-title">Revenue vs Expenses</div>
+          </div>
+          <div class="chart-wrapper"><canvas id="pnl-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header">
+            <div class="card-title">Sales by Category</div>
+          </div>
+          <div class="chart-wrapper"><canvas id="category-chart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: var(--space-6);">
+        <div class="card-header">
+          <div class="card-title">Outstanding Credit</div>
+          <span class="badge badge-danger">${formatCurrency(outstandingCredit)} owed</span>
+        </div>
+        <p style="font-size: var(--text-sm); color: var(--text-tertiary);">
+          ${credits.filter(c => !c.isRepaid).length} customers with outstanding credit. 
+          ${credits.filter(c => !c.isRepaid && new Date(c.dueDate) < new Date()).length} overdue.
+        </p>
+      </div>
+    `;
+    content.appendChild(overviewSection);
+
+    // === SALES SECTION ===
+    const salesSection = document.createElement('div');
+    salesSection.className = 'biz-section';
+    salesSection.id = 'section-sales';
+    salesSection.innerHTML = `
+      <div class="card animate-fade-in-up">
+        <div class="card-header">
+          <div class="card-title">Book of Sales — Last 7 Days</div>
+          <button class="btn btn-primary btn-sm" id="btn-log-sale">+ Log Sale</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Time</th><th>Product</th><th>Qty</th><th>Total</th><th>Payment</th></tr>
+          </thead>
+          <tbody>
+            ${salesRecords.slice(0, 15).map(s => `
+              <tr>
+                <td>${timeAgo(s.date)}</td>
+                <td style="color: var(--text-primary); font-weight: 500;">${s.name}</td>
+                <td>${s.quantity}</td>
+                <td style="font-weight: 600; color: var(--color-success-400);">${formatCurrency(s.total)}</td>
+                <td><span class="badge ${s.payment === 'cash' ? 'badge-success' : 'badge-info'}">${s.payment}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    content.appendChild(salesSection);
+
+    // === CREDIT SECTION ===
+    const creditSection = document.createElement('div');
+    creditSection.className = 'biz-section';
+    creditSection.id = 'section-credit';
+    creditSection.innerHTML = `
+      <div class="animate-fade-in-up">
+        <div class="flex items-center justify-between" style="margin-bottom: var(--space-4);">
+          <h3 style="font-size: var(--text-lg);">Credit Book</h3>
+          <button class="btn btn-primary btn-sm" id="btn-add-credit">+ New Credit</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+          ${credits.map(c => {
+            const isOverdue = !c.isRepaid && new Date(c.dueDate) < new Date();
+            return `
+              <div class="credit-card ${c.isRepaid ? 'paid' : ''} ${isOverdue ? 'overdue' : ''}">
+                <div class="avatar" style="background: ${isOverdue ? '#dc2626' : c.isRepaid ? '#22c55e' : '#f5a623'};">
+                  ${c.customerName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                </div>
+                <div class="credit-info">
+                  <div class="credit-name">${c.customerName}</div>
+                  <div class="credit-detail">${c.items} · ${timeAgo(c.createdAt)}</div>
+                </div>
+                <div>
+                  <div class="credit-amount" style="color: ${c.isRepaid ? 'var(--color-success-400)' : isOverdue ? 'var(--color-danger-400)' : 'var(--text-primary)'}">
+                    ${formatCurrency(c.amount)}
+                  </div>
+                  <div class="credit-due">
+                    ${c.isRepaid ? '✓ Paid' : isOverdue ? '⚠ Overdue' : `Due: ${formatDate(c.dueDate)}`}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    content.appendChild(creditSection);
+
+    // === EXPENSES SECTION ===
+    const expenseSection = document.createElement('div');
+    expenseSection.className = 'biz-section';
+    expenseSection.id = 'section-expenses';
+    expenseSection.innerHTML = `
+      <div class="card animate-fade-in-up">
+        <div class="card-header">
+          <div class="card-title">Expense Log</div>
+          <button class="btn btn-primary btn-sm" id="btn-add-expense">+ Log Expense</button>
+        </div>
+        ${expenses.map(e => `
+          <div class="expense-row">
+            <span class="expense-cat ${e.category.toLowerCase()}">${e.category}</span>
+            <div>
+              <div style="font-size: var(--text-sm); color: var(--text-primary);">${e.description}</div>
+              <div style="font-size: var(--text-xs); color: var(--text-tertiary);">${formatDate(e.date)}</div>
+            </div>
+            <div style="font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-danger-400);">
+              -${formatCurrency(e.amount)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    content.appendChild(expenseSection);
+
+    // Tab switching
+    tabs.querySelectorAll('.biz-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.querySelectorAll('.biz-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.biz-section').forEach(s => s.classList.remove('active'));
+        document.getElementById(`section-${tab.dataset.section}`).classList.add('active');
+      });
+    });
+
+    // Charts
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const revData = [449.77, 1001.68, 988.55, 589.80, 500.81, 831.66, 831.66];
+    const expData = [1061.50, 450.00, 1570.00, 350.00, 906.00, 60.00, 0];
+    createPnLChart('pnl-chart', days, revData, expData);
+    createCategoryChart('category-chart',
+      ['Staples', 'Beverages', 'Snacks', 'Dairy', 'Airtime', 'Household'],
+      [1852.50, 1051.65, 953.47, 645.82, 352.00, 287.92]
+    );
+
+    // Log sale modal
+    document.getElementById('btn-log-sale')?.addEventListener('click', () => {
+      openModal({
+        title: 'Log a Sale',
+        content: `
+          <form class="login-form">
+            <div class="form-group"><label class="form-label">Product</label><input class="form-input" placeholder="e.g. Albany White Bread" /></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
+              <div class="form-group"><label class="form-label">Quantity</label><input type="number" class="form-input" placeholder="1" /></div>
+              <div class="form-group"><label class="form-label">Total (R)</label><input type="number" class="form-input" step="0.01" placeholder="0.00" /></div>
+            </div>
+            <div class="form-group"><label class="form-label">Payment Method</label>
+              <select class="form-select"><option>Cash</option><option>Mobile Money</option><option>EFT</option></select>
+            </div>
+          </form>
+        `,
+        footer: '<button class="btn btn-secondary" onclick="document.querySelector(\'.modal-close\').click()">Cancel</button><button class="btn btn-primary" onclick="document.querySelector(\'.modal-close\').click()">Save Sale</button>',
+      });
+    });
+  </script>
+</body>
+</html>

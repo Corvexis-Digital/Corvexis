@@ -1,0 +1,213 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory — mARK</title>
+  <meta name="description" content="Manage your shop's inventory, track stock levels, and get low stock alerts." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <style>
+    .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+    .product-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-4); transition: all var(--duration-base) var(--ease-default); position: relative; }
+    .product-card:hover { border-color: var(--border-default); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .product-card.low-stock { border-left: 3px solid var(--color-warning-400); }
+    .product-card.critical { border-left: 3px solid var(--color-danger-400); }
+    .product-emoji { font-size: 32px; margin-bottom: var(--space-2); }
+    .product-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--text-primary); margin-bottom: var(--space-1); }
+    .product-category { font-size: var(--text-xs); color: var(--text-tertiary); margin-bottom: var(--space-3); }
+    .product-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+    .product-stat { text-align: center; padding: var(--space-2); background: var(--surface-2); border-radius: var(--radius-sm); }
+    .product-stat-value { font-size: var(--text-md); font-weight: var(--font-bold); color: var(--text-primary); }
+    .product-stat-label { font-size: 10px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .product-margin { position: absolute; top: var(--space-3); right: var(--space-3); }
+    .stock-bar { margin-top: var(--space-3); }
+    .stock-bar-label { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-tertiary); margin-bottom: var(--space-1); }
+    .inventory-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); flex-wrap: wrap; gap: var(--space-3); }
+    .inventory-tabs { display: flex; gap: var(--space-1); }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app"></div>
+  <script type="module">
+    import { initPage } from '/js/app.js';
+    import { openModal, closeModal } from '/js/components/modals.js';
+    import { showToast } from '/js/components/toast.js';
+    import { products } from '/js/data/mock-products.js';
+    import { formatCurrency } from '/js/utils/helpers.js';
+    import { storage } from '/js/utils/storage.js';
+
+    const content = initPage({ pageId: 'inventory', pageTitle: 'Inventory', breadcrumbs: ['Stock Management'] });
+
+    // Mock inventory (products with stock levels)
+    const defaultInventory = products.slice(0, 20).map((p, i) => ({
+      ...p,
+      quantity: [2, 3, 5, 4, 15, 8, 20, 12, 25, 18, 6, 14, 30, 9, 7, 22, 11, 3, 16, 10][i] || 10,
+      reorderThreshold: [10, 8, 12, 6, 10, 8, 15, 10, 12, 10, 8, 10, 15, 8, 8, 12, 10, 5, 10, 8][i] || 8,
+    }));
+
+    const inventory = storage.initDefaults('inventory', defaultInventory);
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'inventory-header animate-fade-in-up';
+    header.innerHTML = `
+      <div class="flex items-center gap-4">
+        <h2 style="font-size: var(--text-2xl); font-weight: var(--font-extrabold);">
+          ${inventory.length} Products
+        </h2>
+        <span class="badge badge-danger">${inventory.filter(p => p.quantity <= p.reorderThreshold).length} Low Stock</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="search-input-wrapper" style="width: 240px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="form-input" placeholder="Search products..." id="inv-search" />
+        </div>
+        <select class="form-select" id="inv-filter" style="width: 150px;">
+          <option value="all">All Items</option>
+          <option value="low">Low Stock</option>
+          <option value="ok">In Stock</option>
+        </select>
+        <button class="btn btn-primary" id="btn-add-product">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          Add Product
+        </button>
+      </div>
+    `;
+    content.appendChild(header);
+
+    // Product grid
+    const grid = document.createElement('div');
+    grid.className = 'inventory-grid';
+    grid.id = 'inventory-grid';
+    content.appendChild(grid);
+
+    function renderInventory(items) {
+      grid.innerHTML = items.map((p, i) => {
+        const pct = Math.min((p.quantity / (p.reorderThreshold * 2)) * 100, 100);
+        const isLow = p.quantity <= p.reorderThreshold;
+        const isCritical = p.quantity <= Math.floor(p.reorderThreshold * 0.3);
+        const barClass = isCritical ? 'danger' : isLow ? 'warning' : 'success';
+        return `
+          <div class="product-card ${isCritical ? 'critical' : isLow ? 'low-stock' : ''} animate-fade-in-up stagger-${Math.min(i + 1, 8)}">
+            <span class="product-margin">
+              <span class="badge ${p.margin > 50 ? 'badge-success' : p.margin > 30 ? 'badge-primary' : 'badge-warning'}">${p.margin}% margin</span>
+            </span>
+            <div class="product-emoji">${p.image}</div>
+            <div class="product-name">${p.name}</div>
+            <div class="product-category">${p.category.charAt(0).toUpperCase() + p.category.slice(1)} · ${p.unit}</div>
+            <div class="product-stats">
+              <div class="product-stat">
+                <div class="product-stat-value">${formatCurrency(p.wholesalePrice)}</div>
+                <div class="product-stat-label">Cost</div>
+              </div>
+              <div class="product-stat">
+                <div class="product-stat-value">${formatCurrency(p.retailPrice)}</div>
+                <div class="product-stat-label">Sell</div>
+              </div>
+            </div>
+            <div class="stock-bar">
+              <div class="stock-bar-label">
+                <span>Stock: ${p.quantity} ${p.unit}s</span>
+                <span>Threshold: ${p.reorderThreshold}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-bar-fill ${barClass}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderInventory(inventory);
+
+    // Search
+    document.getElementById('inv-search').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      renderInventory(inventory.filter(p => p.name.toLowerCase().includes(q)));
+    });
+
+    // Filter
+    document.getElementById('inv-filter').addEventListener('change', (e) => {
+      const f = e.target.value;
+      if (f === 'low') renderInventory(inventory.filter(p => p.quantity <= p.reorderThreshold));
+      else if (f === 'ok') renderInventory(inventory.filter(p => p.quantity > p.reorderThreshold));
+      else renderInventory(inventory);
+    });
+
+    // Add product modal
+    document.getElementById('btn-add-product').addEventListener('click', () => {
+      openModal({
+        title: 'Add New Product',
+        content: `
+          <form class="login-form" id="add-product-form">
+            <div class="form-group">
+              <label class="form-label">Product Name</label>
+              <input type="text" class="form-input" id="new-name" placeholder="e.g. Omo Washing Powder 2kg" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-select" id="new-category">
+                <option value="staples">Staples</option><option value="beverages">Beverages</option>
+                <option value="snacks">Snacks</option><option value="dairy">Dairy</option>
+                <option value="household">Household</option><option value="personal">Personal Care</option>
+                <option value="cleaning">Cleaning</option><option value="airtime">Airtime</option>
+              </select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
+              <div class="form-group">
+                <label class="form-label">Cost Price (R)</label>
+                <input type="number" class="form-input" id="new-cost" step="0.01" placeholder="0.00" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Sell Price (R)</label>
+                <input type="number" class="form-input" id="new-sell" step="0.01" placeholder="0.00" required />
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
+              <div class="form-group">
+                <label class="form-label">Current Stock</label>
+                <input type="number" class="form-input" id="new-qty" placeholder="0" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Reorder Threshold</label>
+                <input type="number" class="form-input" id="new-threshold" placeholder="5" required />
+              </div>
+            </div>
+          </form>
+        `,
+        footer: `
+          <button class="btn btn-secondary" onclick="document.querySelector('.modal-close').click()">Cancel</button>
+          <button class="btn btn-primary" id="btn-save-product">Add Product</button>
+        `,
+      });
+
+      document.getElementById('btn-save-product').addEventListener('click', () => {
+        const name = document.getElementById('new-name').value;
+        if (!name) return;
+        const cost = parseFloat(document.getElementById('new-cost').value) || 0;
+        const sell = parseFloat(document.getElementById('new-sell').value) || 0;
+        inventory.push({
+          id: 'prod-new-' + Date.now(),
+          name,
+          category: document.getElementById('new-category').value,
+          unit: 'each',
+          wholesalePrice: cost,
+          retailPrice: sell,
+          image: '📦',
+          margin: sell > 0 ? Math.round(((sell - cost) / sell) * 100) : 0,
+          quantity: parseInt(document.getElementById('new-qty').value) || 0,
+          reorderThreshold: parseInt(document.getElementById('new-threshold').value) || 5,
+        });
+        storage.set('inventory', inventory);
+        renderInventory(inventory);
+        closeModal();
+        showToast({ title: 'Product Added', message: `${name} has been added to your inventory.`, type: 'success' });
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,56 +1,136 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo, useLayoutEffect, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Stars, PerspectiveCamera } from '@react-three/drei';
+import { Stars, PerspectiveCamera, useGLTF } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, ChromaticAberration } from '@react-three/postprocessing';
+import * as THREE from 'three';
 import { useGameStore } from '../store/gameStore';
 import Snake from './Snake';
 import Food from './Food';
 import TetrisBlocks from './TetrisBlocks';
 import VisualEffects from './VisualEffects';
 
-const GRID_SIZE = 20;
-
 // Neon Terrain with height-based tiles
+const TILE_COLORS = [
+    { color: '#0a1628', border: '#1a3a6a' },
+    { color: '#0f2a4a', border: '#3a7abd' },
+    { color: '#1a3a6a', border: '#5a9ae8' },
+    { color: '#20446f', border: '#7ab8f5' },
+    { color: '#27507f', border: '#9ad0ff' },
+];
+
+const TerrainLayer = ({ height, cells }) => {
+    const solidRef = useRef();
+    const wireRef = useRef();
+    const theme = TILE_COLORS[height] || TILE_COLORS[TILE_COLORS.length - 1];
+
+    useLayoutEffect(() => {
+        const dummy = new THREE.Object3D();
+
+        cells.forEach(([x, z], i) => {
+            // Solid tile
+            dummy.position.set(x, height / 2 - 0.05, z);
+            dummy.rotation.set(0, 0, 0);
+            dummy.updateMatrix();
+            solidRef.current.setMatrixAt(i, dummy.matrix);
+
+            // Neon wireframe on top
+            dummy.position.set(x, height + 0.01, z);
+            dummy.rotation.set(-Math.PI / 2, 0, 0);
+            dummy.updateMatrix();
+            wireRef.current.setMatrixAt(i, dummy.matrix);
+        });
+
+        solidRef.current.instanceMatrix.needsUpdate = true;
+        wireRef.current.instanceMatrix.needsUpdate = true;
+    }, [cells, height]);
+
+    return (
+        <group>
+            <instancedMesh ref={solidRef} args={[undefined, undefined, cells.length]}>
+                <boxGeometry args={[0.95, height + 0.1, 0.95]} />
+                <meshStandardMaterial color={theme.color} roughness={0.2} metalness={0.8} />
+            </instancedMesh>
+            <instancedMesh ref={wireRef} args={[undefined, undefined, cells.length]}>
+                <planeGeometry args={[0.95, 0.95]} />
+                <meshStandardMaterial
+                    color={theme.border}
+                    emissive={theme.border}
+                    emissiveIntensity={2}
+                    wireframe
+                />
+            </instancedMesh>
+        </group>
+    );
+};
+
 const Terrain = () => {
     const levelMap = useGameStore(state => state.levelMap);
 
-    const tiles = useMemo(() => {
-        const items = [];
-        for (let z = 0; z < GRID_SIZE; z++) {
-            for (let x = 0; x < GRID_SIZE; x++) {
-                const height = levelMap[z][x];
-                const posX = x - GRID_SIZE / 2 + 0.5;
-                const posZ = z - GRID_SIZE / 2 + 0.5;
+    const layers = useMemo(() => {
+        const rows = levelMap.length;
+        const cols = levelMap[0].length;
+        const groups = new Map();
 
-                // Color based on height
-                const color = height === 0 ? '#0a1628' : height === 1 ? '#0f2a4a' : '#1a3a6a';
-                const borderColor = height === 0 ? '#1a3a6a' : height === 1 ? '#3a7abd' : '#5a9ae8';
+        levelMap.forEach((row, z) => {
+            row.forEach((height, x) => {
+                if (!groups.has(height)) groups.set(height, []);
+                groups.get(height).push([x - cols / 2 + 0.5, z - rows / 2 + 0.5]);
+            });
+        });
 
-                items.push(
-                    <group key={`${x}-${z}`}>
-                        {/* Solid tile */}
-                        <mesh position={[posX, height / 2 - 0.05, posZ]}>
-                            <boxGeometry args={[0.95, height + 0.1, 0.95]} />
-                            <meshStandardMaterial color={color} roughness={0.2} metalness={0.8} />
-                        </mesh>
-                        {/* Neon border/wireframe */}
-                        <mesh position={[posX, height + 0.01, posZ]} rotation={[-Math.PI / 2, 0, 0]}>
-                            <planeGeometry args={[0.95, 0.95]} />
-                            <meshStandardMaterial
-                                color={borderColor}
-                                emissive={borderColor}
-                                emissiveIntensity={2}
-                                wireframe
-                            />
-                        </mesh>
-                    </group>
-                );
-            }
-        }
-        return items;
+        return [...groups.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([height, cells]) => ({ height, cells }));
     }, [levelMap]);
 
-    return <group>{tiles}</group>;
+    return (
+        <group>
+            {layers.map(layer => (
+                <TerrainLayer key={layer.height} height={layer.height} cells={layer.cells} />
+            ))}
+        </group>
+    );
+};
+
+// Blender 导出的实体舞台
+const Platform = () => {
+    const { scene } = useGLTF('/models/platform.glb');
+    return <primitive object={scene} position={[0, -0.12, 0]} />;
+};
+
+// Smoothly follow the snake head from a 3/4 top-down angle
+const FollowCamera = () => {
+    const head = useGameStore(state => state.snake[0]);
+    const direction = useGameStore(state => state.direction);
+    const lookTarget = useRef(new THREE.Vector3(0, 0.5, 0));
+    const desiredPos = useRef(new THREE.Vector3(6, 13, 13));
+
+    useFrame((state, delta) => {
+        if (!head) return;
+
+        // Frame-rate independent smoothing
+        const k = 1 - Math.exp(-6 * delta);
+
+        // 相机在蛇头后方，并沿行进方向略微前移，提前看到前方路况
+        desiredPos.current.set(
+            head.x + 6 - direction.x * 2,
+            head.y + 13,
+            head.z + 13 - direction.z * 2
+        );
+        state.camera.position.lerp(desiredPos.current, k);
+
+        lookTarget.current.lerp(
+            new THREE.Vector3(
+                head.x + direction.x * 1.2,
+                head.y + 0.6,
+                head.z + direction.z * 1.2
+            ),
+            k
+        );
+        state.camera.lookAt(lookTarget.current);
+    });
+
+    return null;
 };
 
 const GameLoop = () => {
@@ -102,16 +182,10 @@ const Scene = () => {
             gl={{ antialias: false, stencil: false, depth: true }}
         >
             <color attach="background" args={['#020408']} />
-            <fog attach="fog" args={['#020408', 15, 35]} />
+            <fog attach="fog" args={['#020408', 26, 60]} />
 
-            <PerspectiveCamera makeDefault position={[0, 18, 22]} fov={45} />
-            <OrbitControls
-                enableZoom={true}
-                enablePan={false}
-                maxPolarAngle={Math.PI / 2.5}
-                minDistance={10}
-                maxDistance={40}
-            />
+            <PerspectiveCamera makeDefault position={[6, 13, 13]} fov={50} />
+            <FollowCamera />
 
             <ambientLight intensity={0.1} />
             <directionalLight position={[5, 10, 5]} intensity={0.5} castShadow />
@@ -119,8 +193,11 @@ const Scene = () => {
 
             <Stars radius={100} depth={50} count={5000} factor={4} saturation={1} fade speed={1} />
 
+            <Suspense fallback={null}>
+                <Platform />
+                <Snake />
+            </Suspense>
             <Terrain />
-            <Snake />
             <Food />
             <TetrisBlocks />
             <VisualEffects />

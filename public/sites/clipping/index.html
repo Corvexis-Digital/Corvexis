@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clip Engine — Viral Shorts Generator (Claude & DeepSeek AI)</title>
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #09090b;
+      color: #fff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Glow canvas backdrop ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(168, 85, 247, 0.14) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(236, 72, 153, 0.12) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 30% at 50% 50%, rgba(255, 255, 255, 0.01) 0%, transparent 70%);
+    }
+
+    /* ── Floating pill navbar ──────────────────────────────── */
+    .navbar {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 10px 22px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      min-width: 720px;
+      white-space: nowrap;
+    }
+
+    .navbar-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .navbar-logo .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f472b6, #c026d3);
+      display: inline-block;
+    }
+
+    .navbar-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .navbar-links a {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .navbar-links a:hover,
+    .navbar-links a.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .navbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-nav-ghost {
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-nav-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-nav-primary {
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #fff;
+      color: #000;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-nav-primary:hover {
+      background: #e5e5e5;
+    }
+
+    .btn-nav-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* ── Main layout ───────────────────────────────────────── */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      padding-top: 92px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Sidebar ───────────────────────────────────────────── */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      position: fixed;
+      top: 92px;
+      left: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 20px 12px;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.3);
+      padding: 14px 10px 6px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .sidebar-item:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .sidebar-item.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .sidebar-item .icon {
+      font-size: 1rem;
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-badge {
+      margin-left: auto;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f472b6, #c026d3);
+      color: #fff;
+    }
+
+    /* ── Main content ──────────────────────────────────────── */
+    .main-content {
+      margin-left: 220px;
+      flex: 1;
+      padding: 24px 36px 60px;
+      min-height: 100%;
+      max-width: 1400px;
+    }
+
+    /* ── AI Engine Selector ────────────────────────────────── */
+    .ai-selector-wrap {
+      margin-bottom: 24px;
+    }
+
+    .ai-selector-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ai-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
+      max-width: 900px;
+    }
+
+    .ai-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .ai-card:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .ai-card.active {
+      background: rgba(168, 85, 247, 0.12);
+      border-color: #c084fc;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.2);
+    }
+
+    .ai-card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .ai-card-desc {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.45);
+      line-height: 1.4;
+    }
+
+    .ai-badge {
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      margin-left: auto;
+    }
+
+    /* ── Settings Row ──────────────────────────────────────── */
+    .options-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      max-width: 860px;
+      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .opt-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .opt-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .opt-select,
+    .opt-input,
+    .opt-input-text {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #fff;
+      font-size: 0.8rem;
+      outline: none;
+      width: 100%;
+    }
+
+    .opt-input-text::placeholder { color: rgba(255,255,255,0.3); }
+
+    .opt-select option {
+      background: #18181b;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .toggle-wrap input {
+      cursor: pointer;
+      accent-color: #c026d3;
+    }
+
+    /* ── Input pill & Dropzone ─────────────────────────────── */
+    .input-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 6px 6px 6px 20px;
+      backdrop-filter: blur(16px);
+      transition: border 0.2s;
+      max-width: 860px;
+    }
+
+    .input-pill:focus-within {
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .input-pill input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      font-size: 0.875rem;
+      color: #fff;
+      min-width: 0;
+    }
+
+    .input-pill input::placeholder {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-pill-action {
+      padding: 10px 26px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #f472b6, #c026d3);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 12px 28px -10px rgba(236, 72, 153, 0.5);
+      transition: all 0.15s;
+    }
+
+    .btn-pill-action:hover {
+      opacity: 0.9;
+    }
+
+    .btn-pill-action:active {
+      transform: scale(0.97);
+    }
+
+    .btn-pill-action:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 14px;
+      max-width: 860px;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      font-size: 1.4rem;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* ── Status bar & Log ──────────────────────────────────── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 12px;
+      max-width: 860px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .status-dot.running {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulse 1.2s infinite;
+    }
+
+    .status-dot.done {
+      background: #22c55e;
+    }
+
+    .status-dot.error {
+      background: #ef4444;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    .status-label {
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.6);
+      flex: 1;
+    }
+
+    .status-pct {
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .progress-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
+      overflow: hidden;
+      max-width: 860px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f472b6, #c026d3);
+      transition: width 0.4s;
+    }
+
+    .log-panel {
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-family: "Cascadia Code", "Consolas", "Fira Mono", monospace;
+      font-size: 0.775rem;
+      min-height: 100px;
+      max-height: 200px;
+      overflow-y: auto;
+      color: rgba(255, 255, 255, 0.65);
+      line-height: 1.6;
+      margin-bottom: 28px;
+      max-width: 860px;
+    }
+
+    .log-panel .l {
+      display: block;
+    }
+
+    .log-panel .l-ok {
+      color: #4ade80;
+    }
+
+    .log-panel .l-err {
+      color: #f87171;
+    }
+
+    .log-panel .l-muted {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ── Section headers ───────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-ghost-sm {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-ghost-sm:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    /* ── Clip result cards ─────────────────────────────────── */
+    .clips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .clip-card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      overflow: hidden;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .clip-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateY(-3px);
+    }
+
+    .clip-thumb {
+      position: relative;
+      background: #000;
+      aspect-ratio: 9/16;
+      overflow: hidden;
+    }
+
+    .clip-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .score-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .score-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+
+    .duration-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .clip-body {
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clip-headline {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #fde047;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+
+    .clip-hook {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.7);
+      line-height: 1.4;
+    }
+
+    .clip-ai-reason {
+      background: rgba(168, 85, 247, 0.08);
+      border-left: 2px solid #c084fc;
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.65);
+      line-height: 1.4;
+    }
+
+    /* Claude editing panel */
+    .claude-edits {
+      background: rgba(99, 102, 241, 0.07);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ce-row {
+      display: flex;
+      gap: 8px;
+      font-size: 0.72rem;
+      line-height: 1.35;
+    }
+
+    .ce-label {
+      min-width: 90px;
+      font-weight: 700;
+      color: #818cf8;
+      flex-shrink: 0;
+    }
+
+    .ce-val {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .btn-claude-edit {
+      width: 100%;
+      padding: 9px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.6);
+      transition: all 0.15s;
+    }
+
+    .btn-claude-edit:hover { opacity: 0.9; }
+    .btn-claude-edit:disabled { opacity: 0.55; cursor: default; }
+
+    .clip-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 16px 16px;
+    }
+
+    .btn-clip-primary {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #f472b6, #c026d3);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 20px -8px rgba(236, 72, 153, 0.5);
+      transition: all 0.15s;
+    }
+
+    .btn-clip-primary:hover {
+      opacity: 0.9;
+    }
+
+    .clip-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-clip-secondary {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .btn-clip-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    /* ── Modal (API Keys) ──────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(10px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #121217;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 28px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .key-group {
+      margin-bottom: 16px;
+    }
+
+    .key-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 6px;
+    }
+
+    .key-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 0.85rem;
+      font-family: monospace;
+      outline: none;
+    }
+
+    .key-input:focus {
+      border-color: #c084fc;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    /* ── Empty states ──────────────────────────────────────── */
+    .empty-state {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 60px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .empty-icon {
+      font-size: 2.5rem;
+      opacity: 0.3;
+    }
+
+    .empty-text {
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ── Pages ─────────────────────────────────────────────── */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* ── Top banner ────────────────────────────────────────── */
+    .top-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 200;
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.18), rgba(236, 72, 153, 0.18));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 20px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .banner-pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #9333ea, #c026d3);
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Niche & Earnings Styles ───────────────────────────── */
+    .niche-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .niche-card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 22px 20px;
+      transition: all 0.2s;
+    }
+
+    .niche-card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .niche-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .niche-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .niche-cpm {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+    }
+
+    .niche-why {
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.45);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .niche-angles {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .niche-angle {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.65);
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    .niche-angle::before {
+      content: "→";
+      color: rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .niche-fit {
+      margin-top: 12px;
+      font-size: 0.72rem;
+      color: rgba(168, 85, 247, 0.8);
+    }
+
+    .earnings-card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 20px;
+      max-width: 860px;
+    }
+
+    .earnings-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .e-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.4);
+      margin-bottom: 7px;
+    }
+
+    .e-select,
+    .e-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    .e-select option {
+      background: #18181b;
+    }
+
+    .earnings-results {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .e-result-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .e-result-card.total {
+      border-color: rgba(236, 72, 153, 0.3);
+      background: rgba(236, 72, 153, 0.05);
+    }
+
+    .e-result-label {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.4);
+      margin-bottom: 8px;
+    }
+
+    .e-result-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+
+    .e-result-card.total .e-result-value {
+      background: linear-gradient(135deg, #f472b6, #c026d3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .e-result-sub {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.3);
+      margin-top: 4px;
+    }
+
+    .copy-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 16px;
+      max-width: 860px;
+    }
+
+    .copy-box {
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 20px;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      color: rgba(255, 255, 255, 0.65);
+      max-height: 300px;
+      overflow-y: auto;
+      font-family: monospace;
+      line-height: 1.7;
+      max-width: 860px;
+    }
+
+    .btn-copy {
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #f472b6, #c026d3);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 20px -8px rgba(236, 72, 153, 0.5);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .sa-card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 600px;
+    }
+
+    .sa-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sa-row:last-child {
+      border-bottom: none;
+    }
+
+    .sa-key {
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .sa-val-ok {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #4ade80;
+    }
+
+    .sa-val-warn {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    @media(max-width:980px) {
+      .navbar {
+        min-width: 0;
+        width: calc(100% - 32px);
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      .main-content {
+        margin-left: 0;
+        padding: 20px;
+      }
+
+      .ai-cards {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .options-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .earnings-controls,
+      .earnings-results {
+        grid-template-columns: 1fr;
+      }
+
+      .copy-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Announcement banner -->
+  <div class="top-banner">
+    <span class="banner-pill">NEW AI UPGRADE</span>
+    <strong>Anthropic Claude & DeepSeek</strong> video intelligence & viral hook directors enabled!
+    <span style="color:rgba(255,255,255,0.4)">·</span>
+    <strong style="color:#4ade80">🇿🇦 SA Creator Ready</strong>
+  </div>
+
+  <!-- Floating pill navbar -->
+  <nav class="navbar">
+    <div class="navbar-logo">
+      <span class="dot"></span> Clip Engine AI
+    </div>
+    <div class="navbar-links">
+      <a href="#" class="active" onclick="showPage('studio',this)">Studio</a>
+      <a href="#" onclick="showPage('clips-lib',this)">Library</a>
+      <a href="#" onclick="showPage('niches',this)">Niches</a>
+      <a href="#" onclick="showPage('earnings',this)">Earnings</a>
+      <a href="#" onclick="showPage('whop',this)">Whop</a>
+      <a href="#" onclick="showPage('sa',this)">🇿🇦 SA Status</a>
+    </div>
+    <div class="navbar-right">
+      <button class="btn-nav-ghost" onclick="openKeyModal()">⚙️ API Keys</button>
+      <span id="navStatus"
+        style="font-size:0.72rem;color:rgba(255,255,255,0.35);display:flex;align-items:center;gap:6px;">
+        <span id="navDot" class="status-dot"></span> Idle
+      </span>
+    </div>
+  </nav>
+
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">Workspace</div>
+      <button class="sidebar-item active" onclick="showPage('studio',this)">
+        <span class="icon">✂️</span> Studio
+      </button>
+      <button class="sidebar-item" onclick="showPage('clips-lib',this)">
+        <span class="icon">📱</span> Clip Library
+      </button>
+
+      <div class="sidebar-section">AI Intelligence</div>
+      <button class="sidebar-item" onclick="openKeyModal()">
+        <span class="icon">🧠</span> Claude & DeepSeek
+        <span class="sidebar-badge" id="aiStatusBadge">ACTIVE</span>
+      </button>
+
+      <div class="sidebar-section">Monetise</div>
+      <button class="sidebar-item" onclick="showPage('niches',this)">
+        <span class="icon">📈</span> Niches
+      </button>
+      <button class="sidebar-item" onclick="showPage('earnings',this)">
+        <span class="icon">💰</span> Earnings
+      </button>
+      <button class="sidebar-item" onclick="showPage('whop',this)">
+        <span class="icon">🛒</span> Whop Copy
+      </button>
+
+      <div class="sidebar-section">Info</div>
+      <button class="sidebar-item" onclick="showPage('sa',this)">
+        <span class="icon">🇿🇦</span> SA Status
+      </button>
+
+      <div style="margin-top:auto; padding:12px 0 4px;">
+        <div style="font-size:0.72rem;color:rgba(255,255,255,0.2);padding:0 10px;line-height:1.6;">
+          Clip Engine v2.0 (Claude + DeepSeek)<br>Built for Viral Creators
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+      <!-- ══ STUDIO PAGE ══════════════════════════════════ -->
+      <div class="page active" id="page-studio">
+        <div class="upload-hero">
+          <h2 style="font-size:1.6rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:6px;">Drop a video. Get viral
+            shorts.</h2>
+          <p style="font-size:0.875rem;color:rgba(255,255,255,0.5);margin-bottom:20px;">
+            Powered by Claude Vision & DeepSeek reasoning: detects retention hooks, crops 9:16, burns subtitles &
+            headlines.
+          </p>
+
+          <!-- AI Engine Selector -->
+          <div class="ai-selector-wrap">
+            <div class="ai-selector-label">
+              <span>Choose AI Video Director</span>
+              <span style="cursor:pointer;color:#c084fc;" onclick="openKeyModal()">Configure API Keys ↗</span>
+            </div>
+            <div class="ai-cards">
+              <div class="ai-card" id="ai-card-gemini" onclick="selectAi('gemini')">
+                <div class="ai-card-title">
+                  🟢 Gemini Flash
+                  <span class="ai-badge" style="background:#16a34a;color:#fff;">100% FREE</span>
+                </div>
+                <div class="ai-card-desc">Google AI Studio free tier (15 RPM). Multimodal vision & 1M context video
+                  understanding.</div>
+              </div>
+
+              <div class="ai-card" id="ai-card-groq" onclick="selectAi('groq')">
+                <div class="ai-card-title">
+                  ⚡ Groq Llama 3.3
+                  <span class="ai-badge" style="background:#0284c7;color:#fff;">FREE FAST</span>
+                </div>
+                <div class="ai-card-desc">Groq Cloud free tier. Ultra-fast 300+ tok/s inference for retention hooks &
+                  social copy.</div>
+              </div>
+
+              <div class="ai-card" id="ai-card-claude" onclick="selectAi('claude')">
+                <div class="ai-card-title">
+                  🟣 Claude
+                  <span class="ai-badge">VISION</span>
+                </div>
+                <div class="ai-card-desc">Multimodal keyframe vision & editorial director. Elite viral hooks & visual
+                  pacing.</div>
+              </div>
+
+              <div class="ai-card" id="ai-card-deepseek" onclick="selectAi('deepseek')">
+                <div class="ai-card-title">
+                  🔵 DeepSeek
+                  <span class="ai-badge">REASONING</span>
+                </div>
+                <div class="ai-card-desc">Deep reasoning (V3/R1). Cognitive retention analysis & curiosity gap timing.
+                </div>
+              </div>
+
+              <div class="ai-card" id="ai-card-openrouter" onclick="selectAi('openrouter')">
+                <div class="ai-card-title">
+                  🌐 OpenRouter
+                  <span class="ai-badge" style="background:#9333ea;color:#fff;">FREE MODELS</span>
+                </div>
+                <div class="ai-card-desc">Free tier models on OpenRouter (DeepSeek R1 Free, Llama 3.3 Free).</div>
+              </div>
+
+              <div class="ai-card" id="ai-card-ollama" onclick="selectAi('ollama')">
+                <div class="ai-card-title">
+                  💻 Local Ollama
+                  <span class="ai-badge" style="background:#475569;color:#fff;">OFFLINE</span>
+                </div>
+                <div class="ai-card-desc">100% free local model running on localhost:11434 with zero external requests.
+                </div>
+              </div>
+
+              <div class="ai-card active" id="ai-card-auto" onclick="selectAi('auto')">
+                <div class="ai-card-title">
+                  🪄 Auto AI
+                  <span class="ai-badge">SMART</span>
+                </div>
+                <div class="ai-card-desc">Smart auto-routing: checks free Gemini & Groq first, then Claude / DeepSeek /
+                  Local.</div>
+              </div>
+
+              <div class="ai-card" id="ai-card-local" onclick="selectAi('local')">
+                <div class="ai-card-title">
+                  ⚙️ Local Fast
+                  <span class="ai-badge">NO KEY</span>
+                </div>
+                <div class="ai-card-desc">Whisper + RMS audio peaks + scene cuts. 100% free, runs anywhere.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Options row -->
+          <div class="options-row">
+            <div class="opt-col">
+              <label class="opt-label">Content Niche</label>
+              <select class="opt-select" id="optNiche">
+                <option value="Finance & Side Hustles" selected>💰 Finance & Hustle</option>
+                <option value="Podcasts & Interviews">🎙️ Podcasts & Hot Takes</option>
+                <option value="AI & Tech Tools">🤖 AI & Tech Tools</option>
+                <option value="Mindset & Discipline">🧠 Mindset & Sigma</option>
+                <option value="Gaming & Highlights">🎮 Gaming Highlights</option>
+              </select>
+            </div>
+
+            <div class="opt-col">
+              <label class="opt-label">Number of Clips</label>
+              <select class="opt-select" id="optClips">
+                <option value="3">3 Clips (Fast)</option>
+                <option value="5" selected>5 Clips (Standard)</option>
+                <option value="10">10 Clips (Full Pack)</option>
+                <option value="15">15 Clips (Agency)</option>
+              </select>
+            </div>
+
+            <div class="opt-col">
+              <label class="opt-label">Animated Captions</label>
+              <label class="toggle-wrap">
+                <input type="checkbox" id="optCaptions" checked>
+                <span style="font-size:0.78rem;color:rgba(255,255,255,0.7);">Word-by-word</span>
+              </label>
+            </div>
+
+            <div class="opt-col">
+              <label class="opt-label">Headline Banner</label>
+              <label class="toggle-wrap">
+                <input type="checkbox" id="optHeadline" checked>
+                <span style="font-size:0.78rem;color:rgba(255,255,255,0.7);">Top Hook Banner</span>
+              </label>
+            </div>
+
+            <div class="opt-col">
+              <label class="opt-label">Engagement Boost</label>
+              <label class="toggle-wrap">
+                <input type="checkbox" id="optEnhance" checked>
+                <span style="font-size:0.78rem;color:rgba(255,255,255,0.7);">Zoom · Colour · Bar</span>
+              </label>
+            </div>
+
+            <div class="opt-col">
+              <label class="opt-label">Tight Cuts</label>
+              <label class="toggle-wrap">
+                <input type="checkbox" id="optTightCuts" checked>
+                <span style="font-size:0.78rem;color:rgba(255,255,255,0.7);">Remove dead air</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- ── Video Editing Tools row ── -->
+          <div style="margin-top:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:0.72rem;font-weight:700;color:#818cf8;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px;">🎬 Video Editing Tools</div>
+            <div class="opts-row" style="gap:10px;flex-wrap:wrap;">
+
+              <div class="opt-col">
+                <label class="opt-label">Transition</label>
+                <select class="opt-select" id="optTransition">
+                  <option value="fade" selected>Fade</option>
+                  <option value="flash">⚡ Flash</option>
+                  <option value="glitch">🌀 Glitch</option>
+                  <option value="zoom_in">🔍 Zoom In</option>
+                  <option value="slide_left">← Slide Left</option>
+                  <option value="slide_right">→ Slide Right</option>
+                  <option value="slide_up">↑ Slide Up</option>
+                  <option value="slide_down">↓ Slide Down</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+
+              <div class="opt-col">
+                <label class="opt-label">Colour Filter</label>
+                <select class="opt-select" id="optFilter">
+                  <option value="vivid" selected>✨ Vivid</option>
+                  <option value="cinematic">🎥 Cinematic</option>
+                  <option value="moody">🌑 Moody</option>
+                  <option value="neon">💜 Neon</option>
+                  <option value="vintage">📷 Vintage</option>
+                  <option value="noir">⬛ Noir</option>
+                  <option value="golden">🌅 Golden Hour</option>
+                  <option value="cold">🧊 Cold</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+
+              <div class="opt-col">
+                <label class="opt-label">Speed</label>
+                <select class="opt-select" id="optSpeed">
+                  <option value="0.5">🐢 0.5× Slow-mo</option>
+                  <option value="0.75">0.75× Slow</option>
+                  <option value="1.0" selected>1× Normal</option>
+                  <option value="1.25">1.25× Punchy</option>
+                  <option value="1.5">1.5× Fast</option>
+                  <option value="2.0">🚀 2× Hyper</option>
+                </select>
+              </div>
+
+              <div class="opt-col">
+                <label class="opt-label">Vignette</label>
+                <label class="toggle-wrap">
+                  <input type="checkbox" id="optVignette" checked>
+                  <span style="font-size:0.78rem;color:rgba(255,255,255,0.7);">Dark-edge frame</span>
+                </label>
+              </div>
+
+              <div class="opt-col">
+                <label class="opt-label">Outro CTA</label>
+                <label class="toggle-wrap">
+                  <input type="checkbox" id="optOutroCta" checked>
+                  <span style="font-size:0.78rem;color:rgba(255,255,255,0.7);">Follow for more 🔥</span>
+                </label>
+              </div>
+
+              <div class="opt-col" style="min-width:160px;">
+                <label class="opt-label">Watermark</label>
+                <input class="opt-input-text" type="text" id="optWatermark" placeholder="@yourhandle" maxlength="30">
+              </div>
+
+            </div>
+          </div>
+
+          <!-- URL / path input pill -->
+          <div class="input-pill">
+            <input type="text" id="filePath" placeholder="Paste local video path  e.g.  input/2026-11-13 19-10-52.mp4">
+            <button class="btn-pill-action" id="processBtn" onclick="startJob()">✂️ Generate Viral Clips</button>
+          </div>
+
+          <!-- Dropzone -->
+          <div class="dropzone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <div class="dropzone-icon">🎥</div>
+            <strong style="font-size:0.95rem;">Drop a video or click to upload</strong>
+            <p style="font-size:0.75rem;color:rgba(255,255,255,0.4);margin-top:4px;">MP4, MOV, MKV, AVI · any length</p>
+            <input type="file" id="fileInput" accept="video/*">
+          </div>
+          <div id="selectedFile" style="margin-top:10px;font-size:0.78rem;color:#c084fc;"></div>
+
+          <!-- Label input -->
+          <div style="margin-top:14px;display:flex;align-items:center;gap:10px;">
+            <span style="font-size:0.78rem;color:rgba(255,255,255,0.4);">Output label prefix:</span>
+            <input type="text" id="label" value="clip"
+              style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 12px;color:#fff;font-size:0.82rem;outline:none;width:140px;">
+          </div>
+        </div>
+
+        <!-- Status / progress -->
+        <div id="statusWrap" style="max-width:860px;margin-top:20px;">
+          <div class="status-bar">
+            <span class="status-dot" id="sDot"></span>
+            <span class="status-label" id="sLabel">Engine ready — select video and start</span>
+            <span class="status-pct" id="sPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Terminal log -->
+        <div class="log-panel" id="terminal">
+          <span class="l l-muted">▸ Clip Engine ready. Choose Claude, DeepSeek, or Local mode and hit "Generate Viral
+            Clips".</span>
+        </div>
+
+        <!-- Output clips -->
+        <div class="section-header" style="max-width:860px;">
+          <span class="section-title">Exported Clips & AI Social Insights</span>
+          <button class="btn-ghost-sm" onclick="loadOutputs()">↻ Refresh</button>
+        </div>
+        <div class="clips-grid" id="clipsGrid">
+          <div class="empty-state">
+            <div class="empty-icon">🎞</div>
+            <div class="empty-text">No clips exported yet — your AI viral shorts will appear here</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CLIP LIBRARY PAGE ════════════════════════════ -->
+      <div class="page" id="page-clips-lib">
+        <div class="section-header" style="margin-bottom:24px;">
+          <div>
+            <h2 style="font-size:1.4rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:4px;">Clip Library</h2>
+            <p style="font-size:0.82rem;color:rgba(255,255,255,0.4);">All exported viral shorts and metadata</p>
+          </div>
+          <button class="btn-ghost-sm" onclick="loadLibraryOutputs()">↻ Refresh</button>
+        </div>
+        <div class="clips-grid" id="libGrid">
+          <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <div class="empty-text">Library empty — process a video first</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ NICHES PAGE ══════════════════════════════════ -->
+      <div class="page" id="page-niches">
+        <div style="margin-bottom:28px;">
+          <h2 style="font-size:1.4rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:6px;">Best Niches for Whop
+          </h2>
+          <p style="font-size:0.875rem;color:rgba(255,255,255,0.45);">Ranked by CPM and SA creator advantage</p>
+        </div>
+        <div class="niche-grid" id="nicheGrid"></div>
+      </div>
+
+      <!-- ══ EARNINGS PAGE ════════════════════════════════ -->
+      <div class="page" id="page-earnings">
+        <div style="margin-bottom:28px;">
+          <h2 style="font-size:1.4rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:6px;">Earnings Calculator
+          </h2>
+          <p style="font-size:0.875rem;color:rgba(255,255,255,0.45);">Estimate your monthly income from Whop + platform
+            monetisation</p>
+        </div>
+        <div class="earnings-card">
+          <div class="earnings-controls">
+            <div>
+              <div class="e-label">Whop Tier</div>
+              <select class="e-select" id="eTier" onchange="calcEarnings()">
+                <option>Starter</option>
+                <option selected>Pro</option>
+                <option>Agency</option>
+              </select>
+            </div>
+            <div>
+              <div class="e-label">Clips / month</div>
+              <input type="number" class="e-input" id="eClips" value="40" oninput="calcEarnings()">
+            </div>
+            <div>
+              <div class="e-label">Avg Views / clip</div>
+              <input type="number" class="e-input" id="eViews" value="10000" oninput="calcEarnings()">
+            </div>
+          </div>
+          <div class="earnings-results">
+            <div class="e-result-card">
+              <div class="e-result-label">Whop Revenue</div>
+              <div class="e-result-value" id="eWhop">$0</div>
+              <div class="e-result-sub" id="eClients">0 clients</div>
+            </div>
+            <div class="e-result-card">
+              <div class="e-result-label">Platform Income</div>
+              <div class="e-result-value" id="ePlatform">$0</div>
+              <div class="e-result-sub">Creator fund / views</div>
+            </div>
+            <div class="e-result-card total">
+              <div class="e-result-label">Estimated Monthly Total</div>
+              <div class="e-result-value" id="eTotal">$0</div>
+              <div class="e-result-sub" id="eZar">≈ R0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ WHOP COPY PAGE ═══════════════════════════════ -->
+      <div class="page" id="page-whop">
+        <div style="margin-bottom:28px;">
+          <h2 style="font-size:1.4rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:6px;">Whop Product Copy
+            Generator</h2>
+          <p style="font-size:0.875rem;color:rgba(255,255,255,0.45);">High-converting listings tailored for African
+            creators</p>
+        </div>
+        <div class="copy-controls">
+          <div>
+            <div class="e-label">Tier</div>
+            <select class="e-select" id="copyTier">
+              <option>Starter</option>
+              <option selected>Pro</option>
+              <option>Agency</option>
+            </select>
+          </div>
+          <div>
+            <div class="e-label">Niche</div>
+            <select class="e-select" id="copyNiche">
+              {% for n in niches %}
+              <option>{{ n.niche }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn-pill-action" onclick="genCopy()">Generate Copy</button>
+        </div>
+        <pre class="copy-box" id="copyBox">Click "Generate Copy" to create your Whop product listing…</pre>
+        <div style="margin-top:12px;">
+          <button class="btn-copy" onclick="copyCopyText()">📋 Copy to clipboard</button>
+        </div>
+      </div>
+
+      <!-- ══ SA STATUS PAGE ═══════════════════════════════ -->
+      <div class="page" id="page-sa">
+        <div style="margin-bottom:28px;">
+          <h2 style="font-size:1.4rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:6px;">South Africa Creator
+            Status</h2>
+          <p style="font-size:0.875rem;color:rgba(255,255,255,0.45);">Whop eligibility and payout breakdown for SA
+            creators</p>
+        </div>
+        <div class="sa-card">
+          {% for k, v in sa_status.items() %}
+          {% set vs = ('Yes' if v else 'No') if v is boolean else v %}
+          <div class="sa-row">
+            <span class="sa-key">{{ k }}</span>
+            <span
+              class="{% if 'Yes' in vs or 'Supported' in vs or 'Zero' in vs %}sa-val-ok{% else %}sa-val-warn{% endif %}">{{
+              vs }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ══ API KEY MODAL ═══════════════════════════════════ -->
+  <div class="modal-overlay" id="keyModal" onclick="if(event.target===this)closeKeyModal()">
+    <div class="modal-card" style="max-height:90vh;overflow-y:auto;">
+      <div class="modal-title">🧠 AI Video Intelligence & Free LLM Keys</div>
+      <div class="modal-desc">Configure FREE and Pro LLM providers to analyze video footage, detect viral hooks, and
+        write social media captions.</div>
+
+      <div
+        style="font-size:0.75rem;font-weight:700;color:#4ade80;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">
+        🟢 100% Free LLM Options (Zero Cost)
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">Google Gemini API Key (100% Free)</div>
+        <input type="password" class="key-input" id="modalGeminiKey" placeholder="AIzaSy...">
+        <div style="font-size:0.7rem;color:rgba(255,255,255,0.4);margin-top:4px;">
+          Generous free tier (15 requests/min, 1M context tokens).
+          <a href="https://aistudio.google.com/app/apikey" target="_blank"
+            style="color:#4ade80;text-decoration:none;">👉 Get free key at Google AI Studio ↗</a>
+        </div>
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">Groq API Key (100% Free Ultra-Fast)</div>
+        <input type="password" class="key-input" id="modalGroqKey" placeholder="gsk_...">
+        <div style="font-size:0.7rem;color:rgba(255,255,255,0.4);margin-top:4px;">
+          Fastest inference (300+ tok/s). Llama 3.3 70B & DeepSeek R1 free.
+          <a href="https://console.groq.com/keys" target="_blank" style="color:#38bdf8;text-decoration:none;">👉 Get
+            free key at Groq Console ↗</a>
+        </div>
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">OpenRouter API Key (Free Tier Models)</div>
+        <input type="password" class="key-input" id="modalOpenRouterKey" placeholder="sk-or-...">
+        <div style="font-size:0.7rem;color:rgba(255,255,255,0.4);margin-top:4px;">
+          Free access to :free models like deepseek/deepseek-r1:free.
+          <a href="https://openrouter.ai/keys" target="_blank" style="color:#c084fc;text-decoration:none;">👉 Get free
+            key at OpenRouter ↗</a>
+        </div>
+      </div>
+
+      <div
+        style="font-size:0.75rem;font-weight:700;color:#c084fc;text-transform:uppercase;letter-spacing:0.06em;margin:18px 0 12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
+        🟣 Pro LLM Options
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">Anthropic Claude API Key (sk-ant-...)</div>
+        <input type="password" class="key-input" id="modalClaudeKey" placeholder="sk-ant-api03-...">
+        <div style="font-size:0.7rem;color:rgba(255,255,255,0.35);margin-top:4px;">Powers multimodal visual frame
+          inspection & editorial pacing.</div>
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">DeepSeek API Key (sk-...)</div>
+        <input type="password" class="key-input" id="modalDeepseekKey" placeholder="sk-...">
+        <div style="font-size:0.7rem;color:rgba(255,255,255,0.35);margin-top:4px;">Powers deep reasoning (V3/R1) over
+          narrative pacing and retention arcs.</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-nav-ghost" onclick="closeKeyModal()">Cancel</button>
+        <button class="btn-pill-action" onclick="saveKeys()">Save Keys</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFile = null;
+    let currentJobId = null;
+    let pollInterval = null;
+    let activeAi = 'auto';
+
+    const nichesData = {{ niches | tojson }};
+
+    // ── Dropzone & File input ────────────────────────────────────
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault(); dropZone.classList.remove('drag');
+      const files = e.dataTransfer.files;
+      if (files.length) handleFile(files[0]);
+    });
+    fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+
+    function handleFile(file) {
+      selectedFile = file;
+      document.getElementById('filePath').value = '';
+      document.getElementById('selectedFile').textContent = `📁 Selected: ${file.name} (${(file.size / 1e6).toFixed(1)} MB)`;
+    }
+
+    // ── AI Selector ──────────────────────────────────────────────
+    function selectAi(engine) {
+      activeAi = engine;
+      ['gemini', 'groq', 'claude', 'deepseek', 'openrouter', 'ollama', 'auto', 'local'].forEach(id => {
+        const el = document.getElementById('ai-card-' + id);
+        if (el) el.classList.toggle('active', id === engine);
+      });
+    }
+
+    // ── API Key Modal ────────────────────────────────────────────
+    function openKeyModal() { document.getElementById('keyModal').classList.add('open'); }
+    function closeKeyModal() { document.getElementById('keyModal').classList.remove('open'); }
+
+    async function saveKeys() {
+      const geminiKey = document.getElementById('modalGeminiKey').value.trim();
+      const groqKey = document.getElementById('modalGroqKey').value.trim();
+      const openrouterKey = document.getElementById('modalOpenRouterKey').value.trim();
+      const claudeKey = document.getElementById('modalClaudeKey').value.trim();
+      const deepseekKey = document.getElementById('modalDeepseekKey').value.trim();
+
+      const res = await fetch('/api/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gemini_key: geminiKey,
+          groq_key: groqKey,
+          openrouter_key: openrouterKey,
+          claude_key: claudeKey,
+          deepseek_key: deepseekKey
+        })
+      });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        closeKeyModal();
+        log('✅ AI API Keys updated successfully!');
+        checkKeys();
+      }
+    }
+
+    async function checkKeys() {
+      const res = await fetch('/api/keys');
+      const d = await res.json();
+      const badge = document.getElementById('aiStatusBadge');
+      if (d.has_gemini || d.has_groq || d.has_openrouter) {
+        badge.textContent = 'FREE AI ACTIVE';
+        badge.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+      } else if (d.has_claude || d.has_deepseek) {
+        badge.textContent = 'PRO AI ACTIVE';
+        badge.style.background = 'linear-gradient(135deg, #9333ea, #c026d3)';
+      } else {
+        badge.textContent = 'LOCAL READY';
+        badge.style.background = 'rgba(255,255,255,0.1)';
+      }
+    }
+
+    // ── Navigation ───────────────────────────────────────────────
+    function showPage(name, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + name);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.sidebar-item, .navbar-links a').forEach(a => a.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      if (name === 'niches') renderNiches();
+      if (name === 'clips-lib') loadLibraryOutputs();
+    }
+
+    function renderNiches() {
+      const grid = document.getElementById('nicheGrid');
+      grid.innerHTML = nichesData.map(n => `
+    <div class="niche-card">
+      <div class="niche-top">
+        <span class="niche-name">${n.niche}</span>
+        <span class="niche-cpm">$${n.avg_cpm} CPM</span>
+      </div>
+      <div class="niche-why">${n.why_viral}</div>
+      <div class="niche-angles">
+        ${n.clip_angles.map(a => `<div class="niche-angle">"${a}"</div>`).join('')}
+      </div>
+      <div class="niche-fit">Whop: ${n.whop_fit}</div>
+    </div>
+  `).join('');
+    }
+
+    // ── Job Execution ────────────────────────────────────────────
+    async function startJob() {
+      const path = document.getElementById('filePath').value.trim();
+      const label = document.getElementById('label').value.trim() || 'clip';
+      const niche = document.getElementById('optNiche').value;
+      const clips = document.getElementById('optClips').value;
+      const captions = document.getElementById('optCaptions').checked;
+      const headline = document.getElementById('optHeadline').checked;
+      const enhance = document.getElementById('optEnhance').checked;
+      const tightCuts = document.getElementById('optTightCuts').checked;
+      const transition = document.getElementById('optTransition').value;
+      const colourFilter = document.getElementById('optFilter').value;
+      const speed = document.getElementById('optSpeed').value;
+      const vignette = document.getElementById('optVignette').checked;
+      const outroCta = document.getElementById('optOutroCta').checked;
+      const watermark = document.getElementById('optWatermark').value.trim();
+
+      if (!selectedFile && !path) {
+        alert('Please drop a video or enter a file path.');
+        return;
+      }
+
+      const btn = document.getElementById('processBtn');
+      btn.disabled = true; btn.textContent = '⏳ Analyzing & Clipping…';
+      setNav('running'); clearLog();
+      log(`🚀 Starting Clip Engine with AI Engine: [${activeAi.toUpperCase()}]…`);
+
+      const fd = new FormData();
+      fd.append('label', label);
+      fd.append('ai_engine', activeAi);
+      fd.append('niche', niche);
+      fd.append('clips', clips);
+      fd.append('burn_captions', captions ? 'true' : 'false');
+      fd.append('add_headline', headline ? 'true' : 'false');
+      fd.append('enhance', enhance ? 'true' : 'false');
+      fd.append('tight_cuts', tightCuts ? 'true' : 'false');
+      fd.append('transition', transition);
+      fd.append('colour_filter', colourFilter);
+      fd.append('speed', speed);
+      fd.append('vignette', vignette ? 'true' : 'false');
+      fd.append('outro_cta', outroCta ? 'true' : 'false');
+      fd.append('watermark', watermark);
+
+      if (selectedFile) fd.append('video', selectedFile);
+      else fd.append('path', path);
+
+      try {
+        const res = await fetch('/api/process', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.error) {
+          log('❌ ' + data.error, true);
+          btn.disabled = false; btn.textContent = '✂️ Generate Viral Clips';
+          setNav('idle');
+          return;
+        }
+        currentJobId = data.job_id;
+        log('📋 Job ID: ' + currentJobId);
+        pollInterval = setInterval(pollJob, 1500);
+      } catch (err) {
+        log('❌ Network error: ' + err, true);
+        btn.disabled = false; btn.textContent = '✂️ Generate Viral Clips';
+        setNav('idle');
+      }
+    }
+
+    async function pollJob() {
+      if (!currentJobId) return;
+      const res = await fetch('/api/status/' + currentJobId);
+      const data = await res.json();
+      const pct = data.progress || 0;
+
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('sPct').textContent = pct + '%';
+
+      const labels = {
+        10: '🔍 Probing video…',
+        30: '🎙️ Transcribing audio (Whisper)…',
+        55: '🧠 AI analyzing viral hooks & cutpoints…',
+        75: '✂️ Exporting 9:16 shorts & subtitles…'
+      };
+      document.getElementById('sLabel').textContent = labels[pct] || 'Processing…';
+
+      const term = document.getElementById('terminal');
+      term.innerHTML = (data.log || []).map(l => {
+        let cls = '';
+        if (l.includes('❌')) cls = ' l-err';
+        else if (l.includes('✅')) cls = ' l-ok';
+        else if (l.includes('🎬') || l.includes('🧠') || l.includes('✂️')) cls = ' l-ok';
+        return `<span class="l${cls}">${l}</span>`;
+      }).join('\n');
+      term.scrollTop = term.scrollHeight;
+
+      if (data.status === 'done') {
+        clearInterval(pollInterval);
+        document.getElementById('processBtn').disabled = false;
+        document.getElementById('processBtn').textContent = '✂️ Generate Viral Clips';
+        document.getElementById('sLabel').textContent = '✅ Done! Viral shorts ready.';
+        setNav('done');
+        loadOutputs();
+      } else if (data.status === 'error') {
+        clearInterval(pollInterval);
+        document.getElementById('processBtn').disabled = false;
+        document.getElementById('processBtn').textContent = '✂️ Generate Viral Clips';
+        setNav('error');
+      }
+    }
+
+    function setNav(s) {
+      const dot = document.getElementById('navDot');
+      const lbl = document.getElementById('navStatus');
+      const sDot = document.getElementById('sDot');
+      dot.className = 'status-dot ' + s;
+      sDot.className = 'status-dot ' + s;
+      lbl.childNodes[1].textContent = ' ' + s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function clearLog() { document.getElementById('terminal').innerHTML = ''; }
+    function log(msg, err) {
+      const t = document.getElementById('terminal');
+      const s = document.createElement('span');
+      s.className = 'l' + (err ? ' l-err' : msg.includes('✅') ? ' l-ok' : '');
+      s.textContent = msg;
+      t.appendChild(s); t.appendChild(document.createTextNode('\n'));
+      t.scrollTop = t.scrollHeight;
+    }
+
+    // ── Clip Cards & Social Copy ─────────────────────────────────
+    function clipCard(f) {
+      const score = f.score || 94;
+      const scoreColor = score >= 90 ? '#4ade80' : score >= 80 ? '#facc15' : '#fb923c';
+      const headline = f.headline || f.name.replace(/_/g, ' ').slice(0, 30);
+      const caption = f.tiktok_caption || 'Watch till the end! Link in bio 🔥';
+      const hashtags = (f.hashtags && f.hashtags.length) ? f.hashtags.join(' ') : '#viral #shorts #whop';
+      const fullCopy = `${caption}\n\n${hashtags}\n${f.whop_cta || ''}`.trim();
+      const cardId = 'card_' + f.name.replace(/[^a-z0-9]/gi, '_');
+
+      // Claude edit panel (shows after enrichment)
+      const hookRow  = f.hook_rewrite ? `<div class="ce-row"><span class="ce-label">🪝 Hook Rewrite</span><span class="ce-val">${f.hook_rewrite}</span></div>` : '';
+      const noteRow  = f.reasoning    ? `<div class="ce-row"><span class="ce-label">💡 AI Note</span><span class="ce-val">${f.reasoning}</span></div>` : '';
+      const brollRows = (f.broll_cues && f.broll_cues.length)
+        ? f.broll_cues.map(c => `<div class="ce-row"><span class="ce-label">${c.type === 'sfx' ? '🔊' : '🎥'} ${c.time || 0}s</span><span class="ce-val">${c.suggestion}</span></div>`).join('')
+        : '';
+      const claudePanel = (hookRow || brollRows)
+        ? `<div class="claude-edits" id="${cardId}_ce">${hookRow}${noteRow}${brollRows}</div>`
+        : `<div class="claude-edits" id="${cardId}_ce" style="display:none"></div>`;
+
+      return `
+  <div class="clip-card">
+    <div class="clip-thumb">
+      <video src="/output/${f.name}" controls playsinline preload="metadata" onmouseover="this.play()" onmouseout="this.pause()"></video>
+      <div class="score-badge"><span class="score-dot" style="background:${scoreColor};box-shadow:0 0 6px ${scoreColor};"></span>✦ ${score}% Viral</div>
+      <div class="duration-badge">${f.duration || '0:35'}</div>
+    </div>
+    <div class="clip-body">
+      <div class="clip-headline">${headline}</div>
+      ${claudePanel}
+      <div style="font-size:0.72rem;color:rgba(255,255,255,0.4);margin-top:4px;">${f.size_mb} MB · 1080×1920 · 9:16 Shorts</div>
+    </div>
+    <div class="clip-actions">
+      <button class="btn-clip-primary" onclick="copyCaption('${encodeURIComponent(fullCopy)}')">📋 Copy TikTok Caption & Tags</button>
+      <button class="btn-claude-edit" onclick="claudeEditCard('${encodeURIComponent(JSON.stringify(f))}','${cardId}')">✍️ Edit with Claude</button>
+      <div class="clip-btn-row">
+        <a class="btn-clip-secondary" href="/output/${f.name}" target="_blank">▶ Fullscreen</a>
+        <a class="btn-clip-secondary" href="/output/${f.name}" download>⬇ Download MP4</a>
+      </div>
+    </div>
+  </div>`;
+    }
+
+    async function claudeEditCard(encodedF, cardId) {
+      const f = JSON.parse(decodeURIComponent(encodedF));
+      const claudeKey = document.getElementById('modalClaudeKey')
+                        ? document.getElementById('modalClaudeKey').value.trim() : '';
+      const niche = document.getElementById('nicheSelect')
+                    ? document.getElementById('nicheSelect').value : 'General';
+
+      const btn = event.target;
+      btn.disabled = true;
+      btn.textContent = '⏳ Claude editing…';
+
+      try {
+        const res = await fetch('/api/claude-edit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            segment: { start: 0, end: 30, ...f },
+            transcript_snippet: f.hook_rewrite || f.tiktok_caption || '',
+            niche: niche,
+            api_key: claudeKey
+          })
+        });
+        const data = await res.json();
+        if (data.error) { alert('Claude edit error: ' + data.error); btn.disabled = false; btn.textContent = '✍️ Edit with Claude'; return; }
+
+        const panel = document.getElementById(cardId + '_ce');
+        const rows = [
+          data.claude_hook_rewrite  ? `<div class="ce-row"><span class="ce-label">🪝 Hook Rewrite</span><span class="ce-val">${data.claude_hook_rewrite}</span></div>` : '',
+          data.claude_headline      ? `<div class="ce-row"><span class="ce-label">🏷 Headline</span><span class="ce-val">${data.claude_headline}</span></div>` : '',
+          data.claude_caption       ? `<div class="ce-row"><span class="ce-label">📝 Caption</span><span class="ce-val">${data.claude_caption}</span></div>` : '',
+          data.claude_hashtags      ? `<div class="ce-row"><span class="ce-label"># Tags</span><span class="ce-val">${data.claude_hashtags.join(' ')}</span></div>` : '',
+          data.claude_whop_cta      ? `<div class="ce-row"><span class="ce-label">🛒 Whop CTA</span><span class="ce-val">${data.claude_whop_cta}</span></div>` : '',
+          data.claude_edit_notes    ? `<div class="ce-row"><span class="ce-label">💡 Notes</span><span class="ce-val">${data.claude_edit_notes}</span></div>` : '',
+          ...(data.claude_broll_cues || []).map(c =>
+            `<div class="ce-row"><span class="ce-label">${c.type === 'sfx' ? '🔊' : '🎥'} ${c.time || 0}s</span><span class="ce-val">${c.suggestion}</span></div>`
+          )
+        ].join('');
+
+        panel.innerHTML = rows;
+        panel.style.display = 'block';
+
+        // Update copy button with new caption
+        if (data.claude_caption) {
+          const newCopy = encodeURIComponent(
+            `${data.claude_caption}\n\n${(data.claude_hashtags || []).join(' ')}\n${data.claude_whop_cta || ''}`
+          );
+          const copyBtn = btn.closest('.clip-actions').querySelector('.btn-clip-primary');
+          if (copyBtn) copyBtn.setAttribute('onclick', `copyCaption('${newCopy}')`);
+        }
+
+        btn.textContent = '✅ Edited';
+        btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
+      } catch(e) {
+        alert('Claude edit failed: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = '✍️ Edit with Claude';
+      }
+    }
+
+    function copyCaption(text) {
+      const decoded = decodeURIComponent(text);
+      navigator.clipboard.writeText(decoded).then(() => {
+        alert('✅ Copied TikTok caption, hashtags & Whop CTA to clipboard!');
+      });
+    }
+
+    async function loadOutputs() {
+      const res = await fetch('/api/outputs');
+      const files = await res.json();
+      const grid = document.getElementById('clipsGrid');
+      if (!files.length) {
+        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🎞</div><div class="empty-text">No clips exported yet — your AI viral shorts will appear here</div></div>';
+        return;
+      }
+      grid.innerHTML = files.map(clipCard).join('');
+    }
+
+    async function loadLibraryOutputs() {
+      const res = await fetch('/api/outputs');
+      const files = await res.json();
+      const grid = document.getElementById('libGrid');
+      if (!files.length) {
+        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📂</div><div class="empty-text">Library empty — process a video first</div></div>';
+        return;
+      }
+      grid.innerHTML = files.map(clipCard).join('');
+    }
+
+    // ── Earnings Calculator ──────────────────────────────────────
+    async function calcEarnings() {
+      const tier = document.getElementById('eTier').value;
+      const clips = parseInt(document.getElementById('eClips').value) || 40;
+      const views = parseInt(document.getElementById('eViews').value) || 10000;
+      const res = await fetch(`/api/earnings?tier=${tier}&clips=${clips}&views=${views}`);
+      const d = await res.json();
+      document.getElementById('eWhop').textContent = '$' + d.whop_revenue_usd.toLocaleString();
+      document.getElementById('eClients').textContent = d.clients_needed + ' clients';
+      document.getElementById('ePlatform').textContent = '$' + d.platform_usd.toLocaleString();
+      document.getElementById('eTotal').textContent = '$' + d.total_usd.toLocaleString();
+      document.getElementById('eZar').textContent = '≈ R' + d.total_zar.toLocaleString();
+    }
+
+    // ── Whop Copy ────────────────────────────────────────────────
+    async function genCopy() {
+      const tier = document.getElementById('copyTier').value;
+      const niche = document.getElementById('copyNiche').value;
+      const res = await fetch(`/api/whop-copy?tier=${encodeURIComponent(tier)}&niche=${encodeURIComponent(niche)}`);
+      const d = await res.json();
+      document.getElementById('copyBox').textContent = d.copy;
+    }
+    function copyCopyText() {
+      navigator.clipboard.writeText(document.getElementById('copyBox').textContent)
+        .then(() => { const b = event.target; b.textContent = '✅ Copied!'; setTimeout(() => b.textContent = '📋 Copy to clipboard', 2000); });
+    }
+
+    // ── Init ─────────────────────────────────────────────────────
+    checkKeys();
+    loadOutputs();
+    calcEarnings();
+  </script>
+</body>
+
+</html>

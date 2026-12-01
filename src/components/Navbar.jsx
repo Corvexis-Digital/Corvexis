@@ -8,7 +8,8 @@ const navLinks = [
     { name: 'Services', path: '/services' },
     { name: 'Themes', path: '/themes' },
     { name: 'Projects', path: '/projects' },
-    { name: 'App Hub', path: '/hub' }
+    { name: 'App Hub', path: '/hub' },
+    { name: 'V2', path: '/v2' }
 ]
 
 export default function Navbar() {

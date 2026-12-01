@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders — mARK</title>
+  <meta name="description" content="Track your orders from placement to delivery." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏪%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <style>
+    .kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); min-height: 400px; }
+    .kanban-column { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; }
+    .kanban-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+    .kanban-title { font-size: var(--text-sm); font-weight: var(--font-bold); display: flex; align-items: center; gap: var(--space-2); }
+    .kanban-count { font-size: var(--text-xs); padding: 2px 8px; background: var(--surface-3); border-radius: var(--radius-full); color: var(--text-tertiary); }
+    .kanban-cards { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; }
+    .order-card { background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); transition: all var(--duration-fast) var(--ease-default); cursor: pointer; }
+    .order-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+    .order-card-id { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--text-primary); margin-bottom: var(--space-1); }
+    .order-card-supplier { font-size: var(--text-xs); color: var(--text-tertiary); margin-bottom: var(--space-3); }
+    .order-card-items { font-size: var(--text-xs); color: var(--text-secondary); margin-bottom: var(--space-3); line-height: 1.6; }
+    .order-card-footer { display: flex; align-items: center; justify-content: space-between; }
+    .order-card-amount { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-primary-400); }
+    .order-card-time { font-size: 10px; color: var(--text-tertiary); }
+    .orders-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+    @media (max-width: 1024px) { .kanban { grid-template-columns: repeat(2, 1fr); } .orders-summary { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 768px) { .kanban { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app"></div>
+  <script type="module">
+    import { initPage } from '/js/app.js';
+    import { orders } from '/js/data/mock-orders.js';
+    import { formatCurrency, timeAgo } from '/js/utils/helpers.js';
+
+    const content = initPage({ pageId: 'orders', pageTitle: 'Orders', breadcrumbs: ['Order Management'] });
+
+    const statuses = [
+      { key: 'placed', label: '📋 Placed', color: 'var(--color-info-400)' },
+      { key: 'confirmed', label: '✅ Confirmed', color: 'var(--color-warning-400)' },
+      { key: 'in_transit', label: '🚛 In Transit', color: 'var(--color-primary-400)' },
+      { key: 'delivered', label: '📦 Delivered', color: 'var(--color-success-400)' },
+    ];
+
+    // Summary stats
+    const summary = document.createElement('div');
+    summary.className = 'orders-summary animate-fade-in-up';
+    const totalSpent = orders.filter(o => o.status === 'delivered').reduce((s, o) => s + o.totalAmount, 0);
+    summary.innerHTML = `
+      <div class="stat-card" style="--stat-color: var(--color-info-400);">
+        <div class="stat-card-label">Total Orders</div>
+        <div class="stat-card-value">${orders.length}</div>
+      </div>
+      <div class="stat-card" style="--stat-color: var(--color-primary-400);">
+        <div class="stat-card-label">Active Orders</div>
+        <div class="stat-card-value">${orders.filter(o => ['placed','confirmed','in_transit'].includes(o.status)).length}</div>
+      </div>
+      <div class="stat-card" style="--stat-color: var(--color-success-400);">
+        <div class="stat-card-label">Completed</div>
+        <div class="stat-card-value">${orders.filter(o => o.status === 'delivered').length}</div>
+      </div>
+      <div class="stat-card" style="--stat-color: var(--color-accent-400);">
+        <div class="stat-card-label">Total Spent</div>
+        <div class="stat-card-value" style="font-size: var(--text-xl);">${formatCurrency(totalSpent)}</div>
+      </div>
+    `;
+    content.appendChild(summary);
+
+    // Kanban board
+    const kanban = document.createElement('div');
+    kanban.className = 'kanban animate-fade-in-up stagger-2';
+
+    statuses.forEach(status => {
+      const columnOrders = orders.filter(o => o.status === status.key);
+      const col = document.createElement('div');
+      col.className = 'kanban-column';
+      col.innerHTML = `
+        <div class="kanban-header">
+          <div class="kanban-title" style="color: ${status.color};">${status.label}</div>
+          <span class="kanban-count">${columnOrders.length}</span>
+        </div>
+        <div class="kanban-cards">
+          ${columnOrders.map(o => `
+            <div class="order-card">
+              <div class="order-card-id">${o.id}</div>
+              <div class="order-card-supplier">🏪 ${o.supplierName}</div>
+              <div class="order-card-items">
+                ${o.items.slice(0, 2).map(i => `${i.name} x${i.quantity}`).join('<br>')}
+                ${o.items.length > 2 ? `<br><em>+${o.items.length - 2} more items</em>` : ''}
+              </div>
+              <div class="order-card-footer">
+                <span class="order-card-amount">${formatCurrency(o.totalAmount)}</span>
+                <span class="order-card-time">${timeAgo(o.createdAt)}</span>
+              </div>
+              ${o.transporterName ? `<div style="margin-top: var(--space-2); font-size: 10px; color: var(--text-tertiary);">🚛 ${o.transporterName}</div>` : ''}
+            </div>
+          `).join('')}
+          ${columnOrders.length === 0 ? '<div style="text-align: center; padding: var(--space-8); color: var(--text-tertiary); font-size: var(--text-xs);">No orders</div>' : ''}
+        </div>
+      `;
+      kanban.appendChild(col);
+    });
+
+    content.appendChild(kanban);
+  </script>
+</body>
+</html>
